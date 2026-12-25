@@ -77,12 +77,32 @@
 
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:24px;">
     <label style="font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }};">Deck</label>
-    <select value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="flex:1; max-width:280px; padding:9px 14px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px; cursor:pointer;">
+    <select value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="flex:1; min-width:0; max-width:280px; padding:9px 14px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px; cursor:pointer;">
       <sc-for list="{{ deckOptions }}" as="d" hint-placeholder-count="2">
         <option value="{{ d.value }}">{{ d.label }}</option>
       </sc-for>
     </select>
+    <sc-if value="{{ canDeleteDeck }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ onAskDeleteDeck }}" style="flex-shrink:0; white-space:nowrap; background:none; border:none; padding:8px 4px; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px; text-decoration:underline; text-underline-offset:3px; cursor:pointer;">Delete deck</button>
+    </sc-if>
   </div>
+
+  <sc-if value="{{ deckConfirmOpen }}" hint-placeholder-val="{{ false }}">
+    <div role="alertdialog" aria-label="Delete deck" style="margin:-8px 0 24px; padding:16px 18px; background:{{ theme.card }}; border:1px solid {{ theme.seal }}; border-radius:12px;">
+      <div style="font-size:15px; font-weight:600; margin-bottom:4px;">{{ deckConfirmTitle }}</div>
+      <div style="font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }}; margin-bottom:14px;">{{ deckConfirmText }}</div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" onClick="{{ onConfirmDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Delete deck</button>
+        <button type="button" onClick="{{ onCancelDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ deckUndoText }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-8px 0 24px; padding:10px 16px; background:{{ theme.jadeLight }}; border-radius:12px; font-size:13.5px;">
+      <span>{{ deckUndoText }}</span>
+      <button type="button" onClick="{{ onUndoDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }}; flex-shrink:0;">Undo</button>
+    </div>
+  </sc-if>
 
   <sc-if value="{{ isReview }}" hint-placeholder-val="{{ true }}">
   <section style="display:flex; flex-direction:column; align-items:center; min-height:480px; justify-content:center; position:relative;">
@@ -417,6 +437,7 @@ class Component extends DCLogic {
       addForm:{hanzi:'',pinyin:'',meaning:'',literal:'',deck:''},
       suggestItemsRaw:[], activeSuggestIndex:-1, suggestVisible:false,
       englishMatches:[], englishStatus:'',
+      confirmDeckDelete:false, deletedDeck:null,
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -485,7 +506,7 @@ class Component extends DCLogic {
     try{
       const res = await d.Store.get('cards');
       let cards = res && res.value ? JSON.parse(res.value) : null;
-      if(!cards || cards.length === 0){
+      if(!cards){ // first visit only: an empty list means the user deleted everything
         cards = d.SEED.map(s => d.newCard(s.hanzi, s.pinyin, s.meaning, 'General'));
       }
       this.setState({cards});
@@ -679,7 +700,7 @@ class Component extends DCLogic {
   }
 
   setView = (view) => {
-    this.setState({view, editingId:null, editDraft:null});
+    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -691,7 +712,7 @@ class Component extends DCLogic {
 
   onDeckChange = (e) => {
     const currentDeck = e.target.value;
-    this.setState({currentDeck});
+    this.setState({currentDeck, confirmDeckDelete:false, deletedDeck:null});
     this.data.Store.set('currentDeck', currentDeck);
     if(this.state.view === 'review') this.buildQueue();
     if(this.state.view === 'learn') this.buildLearnList();
@@ -807,6 +828,38 @@ class Component extends DCLogic {
     this.setState({cards, editingId: this.state.editingId === id ? null : this.state.editingId});
     this.saveCards(cards);
     this.buildQueue();
+  }
+
+  // ---- Delete a whole deck ----
+  onAskDeleteDeck = () => this.setState({confirmDeckDelete:true, deletedDeck:null});
+  onCancelDeleteDeck = () => this.setState({confirmDeckDelete:false});
+
+  onConfirmDeleteDeck = () => {
+    const name = this.state.currentDeck;
+    if(name === 'All') return;
+    const before = this.state.cards;
+    const inDeck = c => (c.deck || 'General') === name;
+    this.switchDeckAfterDelete(before.filter(c => !inDeck(c)), 'All',
+      { name, cards: before.filter(inDeck), order: before.map(c => c.id) });
+  };
+
+  onUndoDeleteDeck = () => {
+    const del = this.state.deletedDeck;
+    if(!del) return;
+    // Put the cards back where they were; anything added since goes at the end.
+    const pos = new Map(del.order.map((id, i) => [id, i]));
+    const at = c => pos.has(c.id) ? pos.get(c.id) : Infinity;
+    const cards = this.state.cards.concat(del.cards).sort((a, b) => at(a) === at(b) ? 0 : at(a) - at(b));
+    this.switchDeckAfterDelete(cards, del.name, null);
+  };
+
+  switchDeckAfterDelete(cards, currentDeck, deletedDeck){
+    this.setState(s => ({
+      cards, currentDeck, deletedDeck, confirmDeckDelete:false, editingId:null, editDraft:null, isFlipped:false,
+      addForm: {...s.addForm, deck: currentDeck === 'All' ? 'General' : currentDeck}
+    }), () => { this.buildQueue(); this.buildLearnList(); });
+    this.saveCards(cards);
+    this.data.Store.set('currentDeck', currentDeck);
   }
 
   // ---- Add form ----
@@ -966,7 +1019,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All',
+        navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTrackBg: theme.ruleLight, toggleThumbLeft:1, toggleThumbGlyph:'',
         rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1000,6 +1053,11 @@ class Component extends DCLogic {
     const deckNames = this.getDeckNames();
     const dueCountFor = (n) => this.state.cards.filter(c => (c.deck||'General')===n && !c.suspended && c.due<=t).length;
     const allDue = this.state.cards.filter(c => !c.suspended && c.due<=t).length;
+    const deckName = this.state.currentDeck;
+    const deckCards = deckName === 'All' ? [] : this.cardsInCurrentDeck();
+    const learnedInDeck = deckCards.filter(c => c.learned).length;
+    const countCards = n => n === 1 ? '1 card' : `${n} cards`;
+    const deletedDeck = this.state.deletedDeck;
     const deckOptions = [{value:'All', label:`All Decks (${allDue} due)`}].concat(
       deckNames.map(n => ({value:n, label:`${n} (${dueCountFor(n)} due / ${this.state.cards.filter(c=>(c.deck||'General')===n).length} total)`}))
     );
@@ -1153,6 +1211,13 @@ class Component extends DCLogic {
       statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
       navItems, statsItems, ringPercent, ringOffset, ringCircumference,
+      canDeleteDeck: deckCards.length > 0 && !this.state.confirmDeckDelete,
+      deckConfirmOpen: deckCards.length > 0 && this.state.confirmDeckDelete,
+      deckConfirmTitle: `Delete "${deckName}"?`,
+      deckConfirmText: `This removes ${countCards(deckCards.length)}${learnedInDeck ? ` (${learnedInDeck} learned)` : ''} and their progress. You can undo it only until you switch tabs, change decks or close the app.`,
+      deckUndoText: deletedDeck ? `Deleted "${deletedDeck.name}" (${countCards(deletedDeck.cards.length)}).` : '',
+      onAskDeleteDeck: this.onAskDeleteDeck, onCancelDeleteDeck: this.onCancelDeleteDeck,
+      onConfirmDeleteDeck: this.onConfirmDeleteDeck, onUndoDeleteDeck: this.onUndoDeleteDeck,
       deckOptions, currentDeck: this.state.currentDeck, onDeckChange: this.onDeckChange,
 
       hasReviewCard: !!card, noReviewCard: !card, reviewCard, isFlipped: this.state.isFlipped,
