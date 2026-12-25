@@ -339,7 +339,24 @@
   <section>
     <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:28px; max-width:440px; margin:0 auto;">
       <h2 style="margin:0 0 4px; font-weight:600;">New card</h2>
-      <p style="color:{{ theme.inkSoft }}; font-size:13.5px; margin:0 0 24px;">Type pinyin without accents (e.g. "hao") to see matching words — pick one to autofill, or write your own.</p>
+      <p style="color:{{ theme.inkSoft }}; font-size:13.5px; margin:0 0 24px;">Type the English meaning and the rest fills in. You can also start from pinyin without accents (e.g. "hao"), or write your own.</p>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Meaning in English</label>
+        <input type="text" value="{{ addForm.meaning }}" onChange="{{ onMeaningInput }}" placeholder="hello" autocomplete="off" autocapitalize="none" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <sc-if value="{{ englishStatus }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="font-size:12.5px; color:{{ theme.inkSoft }}; margin-top:8px;">{{ englishStatus }}</div>
+        </sc-if>
+        <sc-if value="{{ hasEnglishItems }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <sc-for list="{{ englishItems }}" as="m" hint-placeholder-count="0">
+              <button type="button" onClick="{{ m.onClick }}" title="{{ m.meaning }}" aria-pressed="{{ m.pressed }}" style="display:flex; align-items:baseline; gap:7px; max-width:100%; padding:7px 12px; border:1px solid {{ m.border }}; border-radius:10px; background:{{ m.bg }}; color:{{ theme.ink }}; cursor:pointer; text-align:left;">
+                <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:17px;">{{ m.hanzi }}</span>
+                <span style="font-family:'Source Serif 4',serif; font-style:italic; font-size:13px; color:{{ theme.seal }};">{{ m.pinyin }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
       <div style="margin-bottom:16px;">
         <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Hanzi</label>
         <input type="text" value="{{ addForm.hanzi }}" onChange="{{ onHanziInput }}" maxlength="12" placeholder="你好" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:22px; background:{{ theme.bg }}; color:{{ theme.ink }};">
@@ -365,10 +382,6 @@
         </sc-if>
       </div>
       <div style="margin-bottom:16px;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Meaning</label>
-        <input type="text" value="{{ addForm.meaning }}" onChange="{{ onMeaningInput }}" placeholder="hello" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
-      </div>
-      <div style="margin-bottom:16px;">
         <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Literal meaning <span style="text-transform:none; letter-spacing:normal; color:{{ theme.inkFaint }}; font-weight:normal;">(optional)</span></label>
         <input type="text" value="{{ addForm.literal }}" onChange="{{ onLiteralInput }}" placeholder="e.g. fire + vehicle + station" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
         <sc-if value="{{ literalHintText }}" hint-placeholder-val="{{ false }}">
@@ -381,6 +394,7 @@
       </div>
       <button onClick="{{ onSubmitAdd }}" style="width:100%; padding:14px; background:{{ theme.seal }}; color:{{ theme.card }}; border:none; border-radius:10px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; margin-top:4px;">Add to deck</button>
       <div style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:{{ formMsgColor }}; margin-top:14px; min-height:14px;">{{ formMsg }}</div>
+      <div style="text-align:center; font-size:11px; color:{{ theme.inkFaint }}; margin-top:14px;">Dictionary adapted from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noopener" style="color:inherit;">CC-CEDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;">CC BY-SA 4.0</a>)</div>
     </div>
   </section>
   </sc-if>
@@ -402,11 +416,14 @@ class Component extends DCLogic {
       learnSearchTerm:'', learnBaseList:[], learnList:[], learnIndex:0, learnFlipped:false,
       addForm:{hanzi:'',pinyin:'',meaning:'',literal:'',deck:''},
       suggestItemsRaw:[], activeSuggestIndex:-1, suggestVisible:false,
+      englishMatches:[], englishStatus:'',
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
     this.speakSlowNext = new Map();
     this.data = null;
+    this.lookup = null;      // english-lookup.js, once its dictionary is ready
+    this._autoFilled = {};   // what we last filled in, so the user's own typing is never overwritten
     this._pid = 0;
   }
 
@@ -665,6 +682,7 @@ class Component extends DCLogic {
     this.setState({view, editingId:null, editDraft:null});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
+    if(view === 'add') this.loadEnglishLookup();
     if(view === 'add' && !this.state.addForm.deck){
       const deck = this.state.currentDeck === 'All' ? 'General' : this.state.currentDeck;
       this.setState(s => ({addForm:{...s.addForm, deck}}));
@@ -793,13 +811,68 @@ class Component extends DCLogic {
 
   // ---- Add form ----
   onHanziInput = (e) => this.setState(s => ({addForm:{...s.addForm, hanzi: e.target.value, confirmDup:false}, formMsg:''}));
-  onMeaningInput = (e) => this.setState(s => ({addForm:{...s.addForm, meaning: e.target.value}}));
+  onMeaningInput = (e) => {
+    const val = e.target.value;
+    this.setState(s => ({addForm:{...s.addForm, meaning: val}, formMsg:''}), () => this.updateFromEnglish());
+  };
   onLiteralInput = (e) => this.setState(s => ({addForm:{...s.addForm, literal: e.target.value}}));
   onDeckInput = (e) => this.setState(s => ({addForm:{...s.addForm, deck: e.target.value}}));
   onPinyinInput = (e) => {
     const val = e.target.value;
     this.setState(s => ({addForm:{...s.addForm, pinyin: val}}), () => this.updateSuggestions());
   };
+
+  async loadEnglishLookup(){
+    if(this.lookup) return;
+    const d = this.data;
+    try{
+      const mod = await import('./english-lookup.js');
+      await mod.loadLookup(
+        [...d.DICTIONARY, ...d.IMPORT_BATCH_HSK1, ...d.IMPORT_BATCH_HSK2],
+        [...d.IMPORT_BATCH_SENTENCES, ...d.IMPORT_BATCH_SENTENCES_2]
+      );
+      this.lookup = mod;
+      if(this.state.addForm.meaning.trim()) this.updateFromEnglish();
+    }catch(err){
+      this.setState({englishStatus:"Couldn't load the dictionary. Connect to the internet and open this tab again."});
+    }
+  }
+
+  // Fill hanzi, pinyin and literal from a match. Fields the user typed themselves are kept unless force is set.
+  fillFromMatch(match, force){
+    const fill = match
+      ? { hanzi: match.hanzi, pinyin: match.pinyin, literal: match.literal || this.data.literalBreakdown(match.hanzi) || '' }
+      : { hanzi:'', pinyin:'', literal:'' };
+    const prev = this._autoFilled;
+    const form = this.state.addForm;
+    const mine = k => !form[k].trim() || form[k] === prev[k];
+    // Hanzi and pinyin belong together: if either was typed by hand, leave the whole card alone.
+    if(!force && !(mine('hanzi') && mine('pinyin'))) return;
+    const next = { ...form, hanzi: fill.hanzi, pinyin: fill.pinyin, confirmDup:false };
+    if(mine('literal')) next.literal = fill.literal;
+    this._autoFilled = fill;
+    this.setState({addForm: next, suggestVisible:false, suggestItemsRaw:[]});
+  }
+
+  updateFromEnglish(){
+    const query = this.state.addForm.meaning.trim();
+    if(!query){
+      this.setState({englishMatches:[], englishStatus:''});
+      this.fillFromMatch(null);
+      return;
+    }
+    if(!this.lookup){
+      this.setState({englishStatus:'Loading dictionary…'});
+      this.loadEnglishLookup();
+      return;
+    }
+    const { exact, items } = this.lookup.lookupEnglish(query);
+    const status = exact ? (items.length > 1 ? 'Not the one you meant? Tap another:' : '')
+      : items.length ? 'No exact match. Tap one if it fits:'
+      : 'Not in the dictionary. Try a single word, or fill in the rest yourself.';
+    this.setState({englishMatches: items, englishStatus: status});
+    this.fillFromMatch(exact ? items[0] : null);
+  }
 
   updateSuggestions(){
     const d = this.data;
@@ -816,7 +889,7 @@ class Component extends DCLogic {
   }
 
   applySuggestion(d){
-    this.setState({addForm:{hanzi:d.hanzi, pinyin:d.pinyin, meaning:d.meaning, literal: this.state.addForm.literal, deck: this.state.addForm.deck}, suggestVisible:false, suggestItemsRaw:[]});
+    this.setState({addForm:{hanzi:d.hanzi, pinyin:d.pinyin, meaning:d.meaning, literal: this.state.addForm.literal, deck: this.state.addForm.deck}, suggestVisible:false, suggestItemsRaw:[], englishMatches:[], englishStatus:''});
   }
 
   onLiteralHintClick = () => {
@@ -842,6 +915,7 @@ class Component extends DCLogic {
     this.setState({
       cards,
       addForm:{hanzi:'', pinyin:'', meaning:'', literal:'', deck: finalDeck, confirmDup:false},
+      englishMatches:[], englishStatus:'',
       formMsgColor:'#3F6E5C',
       formMsg: `Added ${hanzi.trim()} to "${finalDeck}" — it's in today's queue.`
     });
@@ -901,7 +975,7 @@ class Component extends DCLogic {
         learnPositionText:'', learnEmptyGlyph:'卡', learnEmptyTitle:'', learnEmptyText:'', searchTerm:'', onSearchChange:()=>{},
         includeFilter:'all', onIncludeFilterChange:()=>{}, browseItems:[], browseEmpty:false, addForm:{hanzi:'',pinyin:'',meaning:'',literal:'',deck:''},
         onHanziInput:()=>{}, onMeaningInput:()=>{}, onLiteralInput:()=>{}, onDeckInput:()=>{}, onPinyinInput:()=>{}, suggestVisible:false,
-        suggestEmpty:false, suggestItems:[], literalHintText:'', onLiteralHintClick:()=>{}, formMsg:'', formMsgColor:'', onSubmitAdd:()=>{},
+        suggestEmpty:false, suggestItems:[], englishItems:[], hasEnglishItems:false, englishStatus:'', literalHintText:'', onLiteralHintClick:()=>{}, formMsg:'', formMsgColor:'', onSubmitAdd:()=>{},
         reviewFlipTransform:'none', learnFlipTransform:'none', reviewFlipTransition:'none',
         reviewFrontVisibility:'visible', reviewBackVisibility:'hidden', learnFrontVisibility:'visible', learnBackVisibility:'hidden'
       };
@@ -1018,6 +1092,12 @@ class Component extends DCLogic {
       hanzi: sug.hanzi, pinyin: sug.pinyin, meaning: sug.meaning,
       onClick: () => this.applySuggestion(sug)
     }));
+    const englishItems = this.state.englishMatches.map(m => {
+      const on = m.hanzi === this.state.addForm.hanzi && m.pinyin === this.state.addForm.pinyin;
+      return { hanzi: m.hanzi, pinyin: m.pinyin, meaning: m.meaning, pressed: on ? 'true' : 'false',
+        border: on ? theme.jade : theme.rule, bg: on ? theme.jadeLight : 'transparent',
+        onClick: () => this.fillFromMatch(m, true) };
+    });
     const literalComputed = d.literalBreakdown(this.state.addForm.hanzi.trim());
     const literalHintText = (literalComputed && !this.state.addForm.literal.trim()) ? `Suggested: ${literalComputed} — click to use` : '';
 
@@ -1109,6 +1189,7 @@ class Component extends DCLogic {
       addForm: this.state.addForm, onHanziInput: this.onHanziInput, onMeaningInput: this.onMeaningInput,
       onLiteralInput: this.onLiteralInput, onDeckInput: this.onDeckInput, onPinyinInput: this.onPinyinInput,
       suggestVisible: this.state.suggestVisible, suggestEmpty: this.state.suggestVisible && suggestItems.length === 0,
+      englishItems, hasEnglishItems: englishItems.length > 0, englishStatus: this.state.englishStatus,
       suggestItems, literalHintText, onLiteralHintClick: this.onLiteralHintClick,
       formMsg: this.state.formMsg, formMsgColor: this.state.formMsgColor, onSubmitAdd: this.onSubmitAdd
     };
