@@ -151,8 +151,11 @@
     <sc-if value="{{ noReviewCard }}" hint-placeholder-val="{{ false }}">
       <div style="text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
         <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">休</span>
-        <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">All caught up</h2>
-        <p style="font-size:14.5px; line-height:1.6; margin:0;">No cards are due right now. Add a new word, or come back later — spaced repetition works best with patience.</p>
+        <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">{{ emptyTitle }}</h2>
+        <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ emptyText }}</p>
+        <sc-if value="{{ noCardsAtAll }}" hint-placeholder-val="{{ false }}">
+          <button type="button" onClick="{{ onAddFirstCard }}" style="margin-top:18px; min-height:44px; padding:0 22px; border-radius:22px; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }}; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer;">Add a card</button>
+        </sc-if>
       </div>
     </sc-if>
 
@@ -545,14 +548,16 @@ class Component extends DCLogic {
     try{
       const res = await d.Store.get('cards');
       let cards = res && res.value ? JSON.parse(res.value) : null;
-      if(!cards){ // first visit only: an empty list means the user deleted everything
-        cards = d.SEED.map(s => d.newCard(s.hanzi, s.pinyin, s.meaning, 'General'));
+      if(!cards){ // first visit: start with no decks
+        this._firstVisit = true;
+        cards = [];
       }
       this.setState({cards});
       await this.saveCards(cards);
     }catch(err){
-      const cards = d.SEED.map(s => d.newCard(s.hanzi, s.pinyin, s.meaning, 'General'));
-      this.setState({cards});
+      // Saved cards couldn't be read. Keep a copy before anything new is saved over them.
+      try{ if(localStorage.getItem('hanzi_cards')) localStorage.setItem('hanzi_cardsUnreadable', localStorage.getItem('hanzi_cards')); }catch(e){}
+      this.setState({cards:[]});
     }
   }
 
@@ -563,6 +568,11 @@ class Component extends DCLogic {
 
   async runImports(){
     const d = this.data;
+    if(this._firstVisit){
+      // New users start empty, so mark the built-in word lists as done. People who already have them keep them.
+      for(const flag of ['importedBatch1', 'importedHSK1', 'importedHSK2', 'importedBatch2', 'importedSentences', 'importedSentences2']) await d.Store.set(flag, 'true');
+      return;
+    }
     let cards = this.state.cards.slice();
     const a1 = await d.runImportBatch(cards, d.IMPORT_BATCH_1, 'importedBatch1', 'General');
     const a2 = await d.runImportBatch(cards, d.IMPORT_BATCH_HSK1, 'importedHSK1', 'HSK 1');
@@ -1174,7 +1184,7 @@ class Component extends DCLogic {
     const theme = this.getTheme();
     document.documentElement.style.background = theme.bg;   // also colours the area beyond the page edges
     if(!d || !this.state.loaded){
-      return { loaded:false, theme, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
+      return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
         navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
@@ -1370,6 +1380,10 @@ class Component extends DCLogic {
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,
+      noCardsAtAll: this.state.cards.length === 0, onAddFirstCard: () => this.setView('add'),
+      emptyTitle: this.state.cards.length ? 'All caught up' : 'No cards yet',
+      emptyText: this.state.cards.length ? 'No cards are due right now. Add a new word, or come back later — spaced repetition works best with patience.'
+        : 'Add your first word and it will show up here to study. If you have a backup, you can restore it in Stats.',
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
