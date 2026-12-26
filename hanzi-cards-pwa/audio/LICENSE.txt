@@ -1,0 +1,8 @@
+Native Mandarin recordings from Audio-CMN (https://github.com/hugolpz/audio-cmn), 2015,
+by Chen Wang (syllables, s-*.mp3), Yue Tan, Nicolas Vion (words, w-*.mp3) and Hugo Pierre Lopez.
+Licensed CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Files were renamed and a subset selected; the audio itself is unchanged.
+
+The tone recogniser (../tone-model.js) also learned from recordings that are not included here:
+mp3-chinese-pinyin-sound by davinfifield (public domain), and Taiwan open data set 5961, https://data.gov.tw/dataset/5961
+(Open Government Data License, version 1.0), via https://github.com/carr-engineering/shenzhen-mandarin-audio.

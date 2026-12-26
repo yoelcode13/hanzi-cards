@@ -32,6 +32,8 @@
   @media (prefers-reduced-motion: reduce){
     .flip-card{ transition:none !important; }
   }
+  .yinyang input:focus-visible + svg{ outline:2px solid currentColor; outline-offset:3px; }
+  @media (prefers-reduced-motion: reduce){ .yinyang svg{ transition:none !important; } }
   .app-nav{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
   .app-nav::-webkit-scrollbar{ display:none; }
   .app-nav button{ flex-shrink:0; }
@@ -46,11 +48,15 @@
       <span style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:{{ theme.inkSoft }};">Hanzi Cards</span>
     </div>
     <div style="display:flex; align-items:center; gap:14px; min-width:0;">
-      <label style="display:flex; align-items:center; cursor:pointer;" title="Toggle dark mode">
-        <input type="checkbox" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="position:absolute; opacity:0; width:1px; height:1px;">
-        <span style="display:block; width:38px; height:21px; border-radius:11px; background:{{ toggleTrackBg }}; border:1px solid {{ theme.rule }}; position:relative; transition:background 0.2s ease;">
-          <span style="position:absolute; top:1px; left:{{ toggleThumbLeft }}px; width:17px; height:17px; border-radius:50%; background:{{ theme.card }}; box-shadow:0 1px 3px {{ theme.shadow }}; transition:left 0.2s ease; display:flex; align-items:center; justify-content:center; font-size:10px;">{{ toggleThumbGlyph }}</span>
-        </span>
+      <label class="yinyang" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
+        <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="position:absolute; opacity:0; width:1px; height:1px;">
+        <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%; transform:rotate({{ yinYangTurn }}deg); transition:transform 0.5s ease;">
+          <circle cx="20" cy="20" r="18.5" fill="#FFFFFF"></circle>
+          <path d="M20 1.5 A18.5 18.5 0 0 1 20 38.5 A9.25 9.25 0 0 1 20 20 A9.25 9.25 0 0 0 20 1.5 Z" fill="#1A1A1A"></path>
+          <circle cx="20" cy="10.75" r="2.9" fill="#1A1A1A"></circle>
+          <circle cx="20" cy="29.25" r="2.9" fill="#FFFFFF"></circle>
+          <circle cx="20" cy="20" r="18.5" fill="none" stroke="{{ yinYangRim }}" stroke-width="1.6"></circle>
+        </svg>
       </label>
       <nav class="app-nav" style="display:flex; gap:6px;">
         <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="4">
@@ -116,6 +122,7 @@
             <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:{{ theme.inkFaint }};">Tap to reveal</div>
           </div>
           <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}, 0 2px 10px -2px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
+            <button onClick="{{ onSayReview }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px;">Say it</button>
             <button onClick="{{ onSpeakReview }}" title="{{ reviewCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
             <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ reviewCard.hanzi }}</div>
             <svg width="64" height="10" viewBox="0 0 64 10" style="margin:8px 0 12px; opacity:0.6;"><path d="M2 6 Q 16 2, 32 5 T 62 4" fill="none" stroke="{{ theme.seal }}" stroke-width="2.4" stroke-linecap="round"></path></svg>
@@ -169,12 +176,13 @@
         <div style="perspective:1600px; width:100%;">
           <div class="flip-card" onClick="{{ onFlipLearnCard }}" style="position:relative; width:100%; aspect-ratio:3/3.6; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:transform 0.5s cubic-bezier(.4,.2,.2,1); cursor:pointer; transform:{{ learnFlipTransform }};">
             <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnFrontVisibility }}; border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-              <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
+            <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
               <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.hanziFontSize }}; line-height:1.3; color:{{ theme.ink }};">{{ learnCard.hanzi }}</div>
               <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:{{ theme.inkFaint }};">Tap to reveal</div>
             </div>
             <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-              <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
+              <button onClick="{{ onSayLearn }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px;">Say it</button>
+            <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
               <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ learnCard.hanzi }}</div>
               <div style="font-size:24px; color:{{ theme.seal }}; font-style:italic; margin-bottom:8px;">{{ learnCard.pinyin }}</div>
               <div style="font-size:19px; color:{{ theme.ink }}; max-width:300px;">{{ learnCard.meaning }}</div>
@@ -241,6 +249,7 @@
         <sc-if value="{{ c.notEditing }}" hint-placeholder-val="{{ true }}">
           <div style="position:relative; background:{{ c.rowBg }}; border:1px solid {{ theme.ruleLight }}; border-radius:12px; opacity:{{ c.rowOpacity }}; overflow-x:auto; -webkit-overflow-scrolling:touch;">
           <div style="display:flex; align-items:center; gap:16px; padding:14px 18px; min-width:max-content;">
+            <button onClick="{{ c.onSay }}" title="Say it and compare your tones" style="background:none; border:1px solid {{ theme.rule }}; border-radius:15px; height:30px; padding:0 10px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:10px; white-space:nowrap; flex-shrink:0;">Say it</button>
             <button onClick="{{ c.onSpeak }}" title="{{ c.speakTitle }}" style="background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:12px; flex-shrink:0;">♪</button>
             <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:30px; width:56px; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ c.hanzi }}</div>
             <div style="flex:1; min-width:0;">
@@ -644,6 +653,19 @@ class Component extends DCLogic {
     }catch(err){}
   }
 
+  // Opens the recording panel (pronounce.js), which compares the user's tones with a native speaker's.
+  async sayIt(card){
+    if(this._sayOpening) return;
+    this._sayOpening = true;
+    if(this._audioEl) this._audioEl.pause();
+    try{
+      const mod = await import('./pronounce.js');
+      mod.openPronounce({ hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning, theme: this.getTheme(), speak: (text) => this.speak(text) });
+    }catch(err){
+      window.alert("Couldn't open the recording screen. Check your connection and try again.");
+    }finally{ this._sayOpening = false; }
+  }
+
   speakTitle(text){ return this.speakSlowNext.get(text) ? 'Pronounce (slow)' : 'Pronounce'; }
 
   flipCard = () => {
@@ -953,14 +975,14 @@ class Component extends DCLogic {
   onSubmitAdd = async () => {
     const { hanzi, pinyin, meaning, literal, deck } = this.state.addForm;
     if(!hanzi.trim() || !pinyin.trim() || !meaning.trim()){
-      this.setState({formMsgColor:'#B8402A', formMsg:'Please fill in all three fields.'});
+      this.setState({formMsgColor: this.getTheme().seal, formMsg:'Please fill in all three fields.'});
       return;
     }
     const finalDeck = deck.trim() || 'General';
     const hanziTrim = hanzi.trim();
     const dup = this.state.cards.find(c => c.hanzi === hanziTrim);
     if(dup && !this.state.addForm.confirmDup){
-      this.setState({formMsgColor:'#B8402A', formMsg:`"${hanziTrim}" is already in your deck (${dup.deck || 'General'}). Submit again to add it anyway.`, addForm: Object.assign({}, this.state.addForm, {confirmDup:true})});
+      this.setState({formMsgColor: this.getTheme().seal, formMsg:`"${hanziTrim}" is already in your deck (${dup.deck || 'General'}). Submit again to add it anyway.`, addForm: Object.assign({}, this.state.addForm, {confirmDup:true})});
       return;
     }
     const card = this.data.newCard(hanziTrim, pinyin.trim(), meaning.trim(), finalDeck, literal.trim());
@@ -969,7 +991,7 @@ class Component extends DCLogic {
       cards,
       addForm:{hanzi:'', pinyin:'', meaning:'', literal:'', deck: finalDeck, confirmDup:false},
       englishMatches:[], englishStatus:'',
-      formMsgColor:'#3F6E5C',
+      formMsgColor: this.getTheme().jade,
       formMsg: `Added ${hanzi.trim()} to "${finalDeck}" — it's in today's queue.`
     });
     await this.saveCards(cards);
@@ -1003,24 +1025,25 @@ class Component extends DCLogic {
   getTheme(){
     const dark = this.state.darkMode;
     return dark ? {
-      bg:'#15120D', bgAlt:'#1C1811', card:'#221D15', ink:'#F1E9D8', inkSoft:'#B8AC96', inkFaint:'#7C7263',
-      seal:'#E2593C', sealDark:'#C4462C', jade:'#6FAE93', jadeLight:'rgba(111,174,147,0.16)',
-      gold:'#D4A85C', rule:'#3A3226', ruleLight:'#2A241B', shadow:'rgba(0,0,0,0.5)'
+      bg:'#2B2B2B', bgAlt:'#343434', card:'#3A3A3A', ink:'#F2F2F2', inkSoft:'#C4C4C4', inkFaint:'#A6A6A6',
+      seal:'#F27E66', sealDark:'#E2593C', jade:'#82C4A8', jadeLight:'rgba(130,196,168,0.16)',
+      gold:'#D9B26C', rule:'#5C5C5C', ruleLight:'#4A4A4A', shadow:'rgba(0,0,0,0.45)'
     } : {
-      bg:'#F3ECDC', bgAlt:'#E9DFC7', card:'#FFFCF5', ink:'#1C1712', inkSoft:'#5C5346', inkFaint:'#948A79',
-      seal:'#A8341F', sealDark:'#7E2617', jade:'#3F6E5C', jadeLight:'rgba(63,110,92,0.12)',
-      gold:'#A67C3D', rule:'#D8C4A0', ruleLight:'#E6D8B9', shadow:'rgba(28,20,12,0.18)'
+      bg:'#E5E5E5', bgAlt:'#DADADA', card:'#FFFFFF', ink:'#1A1A1A', inkSoft:'#4F4F4F', inkFaint:'#666666',
+      seal:'#A8341F', sealDark:'#7E2617', jade:'#33624F', jadeLight:'rgba(51,98,79,0.12)',
+      gold:'#8A642B', rule:'#BDBDBD', ruleLight:'#D2D2D2', shadow:'rgba(0,0,0,0.16)'
     };
   }
 
   renderVals(){
     const d = this.data;
     const theme = this.getTheme();
+    document.documentElement.style.background = theme.bg;   // also colours the area beyond the page edges
     if(!d || !this.state.loaded){
       return { loaded:false, theme, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
         navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
-        particles:[], sealShow:false, darkMode:false, toggleTrackBg: theme.ruleLight, toggleThumbLeft:1, toggleThumbGlyph:'',
+        particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
         onFlipLearnCard:()=>{}, learnPrevDisabled:true, learnNextDisabled:true, onLearnPrev:()=>{}, onLearnNext:()=>{},
@@ -1140,7 +1163,7 @@ class Component extends DCLogic {
         onToggleLearned: () => this.toggleLearned(c),
         onEdit: () => this.editStart(c),
         onDelete: () => this.deleteCard(c.id),
-        onSpeak: () => this.speak(c.hanzi),
+        onSpeak: () => this.speak(c.hanzi), onSay: () => this.sayIt(c),
         speakTitle: this.speakTitle(c.hanzi)
       };
     });
@@ -1201,9 +1224,8 @@ class Component extends DCLogic {
     return {
       loaded:true, theme,
       darkMode: this.state.darkMode, onToggleDarkMode: this.onToggleDarkMode,
-      toggleTrackBg: this.state.darkMode ? theme.jade : theme.ruleLight,
-      toggleThumbLeft: this.state.darkMode ? 18 : 1,
-      toggleThumbGlyph: this.state.darkMode ? '☾' : '☀',
+      toggleTitle: this.state.darkMode ? 'Switch to day' : 'Switch to night',
+      yinYangTurn: this.state.darkMode ? 180 : 0, yinYangRim: this.state.darkMode ? '#F2F2F2' : '#1A1A1A',
       isReview: this.state.view === 'review', isLearn: this.state.view === 'learn',
       isBrowse: this.state.view === 'browse', isAdd: this.state.view === 'add',
       isStats: this.state.view === 'stats',
@@ -1225,7 +1247,7 @@ class Component extends DCLogic {
       reviewFlipTransition: this.state.suppressFlipAnim ? 'none' : 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
       reviewFrontVisibility: this.state.isFlipped ? 'hidden' : 'visible',
       reviewBackVisibility: this.state.isFlipped ? 'visible' : 'hidden',
-      onFlipCard: this.flipCard, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card.hanzi); },
+      onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card.hanzi); },
       rateOptions, queueLeftText: `${this.state.queue.length} left in queue`,
       particles: this.state.particles, sealShow: this.state.sealShow,
 
@@ -1234,7 +1256,7 @@ class Component extends DCLogic {
       learnFlipTransform: this.state.learnFlipped ? 'rotateY(180deg)' : 'none',
       learnFrontVisibility: this.state.learnFlipped ? 'hidden' : 'visible',
       learnBackVisibility: this.state.learnFlipped ? 'visible' : 'hidden',
-      onFlipLearnCard: this.flipLearnCard, onSpeakLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.speak(learnCard.hanzi); },
+      onFlipLearnCard: this.flipLearnCard, onSayLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.sayIt(this.currentLearnCard()); }, onSpeakLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.speak(learnCard.hanzi); },
       learnPrevDisabled: this.state.learnIndex === 0, learnNextDisabled: this.state.learnIndex >= this.state.learnList.length - 1,
       onLearnPrev: () => this.moveLearn(-1), onLearnNext: () => this.moveLearn(1),
       learnMarkBg: learnCard && learnCard.learned ? theme.jade : theme.card,
