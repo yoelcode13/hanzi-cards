@@ -32,6 +32,7 @@
   @media (prefers-reduced-motion: reduce){
     .flip-card{ transition:none !important; }
   }
+  .filebtn:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
   .yinyang input:focus-visible + svg{ outline:2px solid currentColor; outline-offset:3px; }
   @media (prefers-reduced-motion: reduce){ .yinyang svg{ transition:none !important; } }
   .app-nav{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
@@ -361,6 +362,33 @@
         </sc-if>
       </div>
     </sc-if>
+    <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:22px 24px; max-width:480px; margin:36px auto 0;">
+      <h2 style="font-family:'Source Serif 4',serif; font-weight:600; font-size:19px; margin:0 0 6px; color:{{ theme.ink }};">Backup</h2>
+      <p style="font-size:14px; line-height:1.55; margin:0 0 16px; color:{{ theme.inkSoft }};">Your cards and progress are only in this browser. Save a copy to keep them safe or move them to another device.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" onClick="{{ onSaveBackup }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Save backup</button>
+        <label class="filebtn" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; position:relative; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">
+          <input type="file" accept=".json,application/json" onChange="{{ onPickBackup }}" style="position:absolute; opacity:0; width:1px; height:1px;"><span>Restore backup</span>
+        </label>
+      </div>
+      <sc-if value="{{ restoreAsk }}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-label="Restore backup" style="margin-top:16px; padding:14px 16px; border:1px solid {{ theme.seal }}; border-radius:12px;">
+          <div style="font-size:15px; font-weight:600; margin-bottom:4px;">Replace your cards?</div>
+          <div style="font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }}; margin-bottom:12px;">{{ restoreAskText }}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="button" onClick="{{ onConfirmRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Replace</button>
+            <button type="button" onClick="{{ onCancelRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
+          </div>
+        </div>
+      </sc-if>
+      <div role="status" style="font-size:13.5px; line-height:1.5; color:{{ theme.ink }};">
+        <sc-if value="{{ backupMsg }}" hint-placeholder-val="{{ false }}"><div style="margin-top:14px;">{{ backupMsg }}</div></sc-if>
+      </div>
+      <sc-if value="{{ canUndoRestore }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ onUndoRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-top:10px; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Undo restore</button>
+      </sc-if>
+      <div style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }};">{{ lastBackupText }}</div>
+    </div>
   </section>
   </sc-if>
 
@@ -447,6 +475,7 @@ class Component extends DCLogic {
       suggestItemsRaw:[], activeSuggestIndex:-1, suggestVisible:false,
       englishMatches:[], englishStatus:'',
       confirmDeckDelete:false, deletedDeck:null,
+      backupMsg:'', restorePending:null, canUndoRestore:false, lastBackup:'',
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -477,6 +506,7 @@ class Component extends DCLogic {
     this.buildQueue();
     this.buildLearnList();
     this.setState({loaded:true});
+    this.showRestoreResult();
     this._interval = setInterval(() => this.periodicTick(), 30000);
     this._keyHandler = (e) => this.handleKeydown(e);
     document.addEventListener('keydown', this._keyHandler);
@@ -722,7 +752,7 @@ class Component extends DCLogic {
   }
 
   setView = (view) => {
-    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null});
+    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -850,6 +880,105 @@ class Component extends DCLogic {
     this.setState({cards, editingId: this.state.editingId === id ? null : this.state.editingId});
     this.saveCards(cards);
     this.buildQueue();
+  }
+
+  // ---- Backup ----
+  // Everything the app saves is under hanzi_ keys in localStorage, so a backup is a copy of those.
+  readSaved(){
+    const data = {};
+    for(const k of Object.keys(localStorage)) if(k.startsWith('hanzi_')) data[k] = localStorage.getItem(k);
+    return data;
+  }
+
+  onSaveBackup = async () => {
+    this.setState({restorePending:null, backupMsg:''});
+    const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const data = this.readSaved(), count = this.state.cards.length;
+    data.hanzi_cards = JSON.stringify(this.state.cards);
+    data.hanzi_lastBackup = now.toISOString();
+    const file = new File([JSON.stringify({ app:'hanzi-cards', version:1, savedAt: now.toISOString(), data })], `hanzi-cards-backup-${day}.json`, { type:'application/json' });
+    let msg = `Backup saved: ${count} cards. Look for ${file.name} in your downloads.`;
+    // On phones, the share sheet lets the user choose Files, iCloud or a message to themselves.
+    if(matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files:[file] })){
+      try{ await navigator.share({ files:[file] }); msg = `Backup of ${count} cards sent to the place you chose.`; }
+      catch(err){
+        if(err.name === 'AbortError'){ this.setState({backupMsg:'No backup saved. Tap Save backup and choose "Save to Files" to keep a copy.'}); return; }
+        this.downloadFile(file);
+      }
+    }else this.downloadFile(file);
+    this.data.Store.set('lastBackup', now.toISOString());
+    this.setState({backupMsg: msg, lastBackup: now.toISOString()});
+  };
+
+  downloadFile(file){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  onPickBackup = async (e) => {
+    const input = e.target, file = input.files && input.files[0];
+    if(!file) return;
+    this.setState({restorePending:null, backupMsg:'', canUndoRestore:false});
+    try{
+      const json = JSON.parse(await file.text());
+      const from = json && json.app === 'hanzi-cards' ? json.data : json;   // backups made by hand are just the keys
+      const data = {};
+      for(const k of Object.keys(from)) if(k.startsWith('hanzi_') && typeof from[k] === 'string') data[k] = from[k];
+      const cards = JSON.parse(data.hanzi_cards);
+      const ok = Array.isArray(cards) && cards.length > 0 && cards.every(c => c && c.id && ['hanzi', 'pinyin', 'meaning'].every(f => typeof c[f] === 'string'));
+      if(!ok) throw new Error('not a backup');
+      this.setState({restorePending:{ data, count: cards.length, learned: cards.filter(c => c.learned).length, savedAt: json.savedAt || '' }});
+    }catch(err){
+      this.setState({backupMsg:"That file isn't a Hanzi Cards backup. Your cards haven't changed. Choose a file named like hanzi-cards-backup-….json."});
+    }
+    input.value = '';   // so the same file can be picked again
+  };
+  onCancelRestore = () => this.setState({restorePending:null});
+
+  onConfirmRestore = () => {
+    const r = this.state.restorePending;
+    if(!r) return;
+    const before = this.readSaved();
+    before.hanzi_cards = JSON.stringify(this.state.cards);
+    this.swapSaved(r.data, () => {
+      sessionStorage.setItem('restoreResult', `Restored ${r.count} cards.`);
+      sessionStorage.setItem('beforeRestore', JSON.stringify(before));
+    });
+  };
+  onUndoRestore = () => {
+    const before = JSON.parse(sessionStorage.getItem('beforeRestore') || 'null');
+    if(!before) return;
+    this.swapSaved(before, () => {
+      sessionStorage.setItem('restoreResult', 'Restore undone. Your earlier cards are back.');
+      sessionStorage.removeItem('beforeRestore');
+    });
+  };
+
+  // Writes saved data and reloads. If anything fails (such as full storage), puts the old data back.
+  swapSaved(data, note){
+    const old = this.readSaved();
+    try{
+      note();
+      for(const k in data) localStorage.setItem(k, data[k]);
+      location.reload();
+    }catch(err){
+      try{ for(const k in old) localStorage.setItem(k, old[k]); sessionStorage.removeItem('restoreResult'); sessionStorage.removeItem('beforeRestore'); }catch(e){}
+      this.setState({restorePending:null, backupMsg:"Couldn't restore: this browser is out of storage space. Your cards haven't changed."});
+    }
+  }
+
+  // After the reload: go back to the backup section and say what happened.
+  async showRestoreResult(){
+    const last = await this.data.Store.get('lastBackup');
+    if(last && last.value) this.setState({lastBackup: last.value});
+    try{
+      const msg = sessionStorage.getItem('restoreResult');
+      if(!msg) return;
+      sessionStorage.removeItem('restoreResult');
+      this.setState({view:'stats', backupMsg: msg, canUndoRestore: !!sessionStorage.getItem('beforeRestore')});
+    }catch(err){}
   }
 
   // ---- Delete a whole deck ----
@@ -1022,6 +1151,11 @@ class Component extends DCLogic {
     }
   }
 
+  formatDay(iso){
+    const d = new Date(iso);
+    return isNaN(d) ? 'an unknown date' : d.toLocaleDateString(undefined, { day:'numeric', month:'long', year:'numeric' });
+  }
+
   getTheme(){
     const dark = this.state.darkMode;
     return dark ? {
@@ -1042,7 +1176,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1233,6 +1367,12 @@ class Component extends DCLogic {
       statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
       navItems, statsItems, ringPercent, ringOffset, ringCircumference,
+      restoreAsk: !!this.state.restorePending,
+      restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
+      backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,
+      lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
+      onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
+      onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
       canDeleteDeck: deckCards.length > 0 && !this.state.confirmDeckDelete,
       deckConfirmOpen: deckCards.length > 0 && this.state.confirmDeckDelete,
       deckConfirmTitle: `Delete "${deckName}"?`,
