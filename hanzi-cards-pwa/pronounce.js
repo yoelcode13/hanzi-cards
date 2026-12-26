@@ -1,10 +1,11 @@
 // The "Say it" panel: records the learner and draws their pitch over a native speaker's.
 // Plain DOM, separate from the main template. Recordings stay in memory and are never saved or sent.
-import { RATE, POINTS, analyse, compare, guideShape, pitchNow, splitSyllables, syllables, tonesOf } from './pitch.js';
+import { RATE, POINTS, analyse, compare, guideShape, pitchNow, syllables, tonesOf } from './pitch.js';
 
 const FULL_FEEDBACK_MAX = 6;   // beyond this many syllables, splitting a recording is too unreliable to grade each one
 const GOAL = { 1: 'stay high and level', 2: 'rise, like asking "huh?"', 3: 'go low, then lift a little at the end', 4: 'drop sharply from high to low', 5: 'be short and light' };
 const DID = { level: 'stayed fairly level', rise: 'rose', fall: 'fell', dip: 'dipped and came back up' };
+const FITS = { 1: ['level'], 2: ['rise', 'dip'], 3: ['dip', 'fall'], 4: ['fall'] };   // only name another tone if it matches the movement described
 const VERDICT = { match: ['✓', 'Good match'], close: ['~', 'Close'], off: ['✕', 'Different'], none: ['?', 'Not heard'] };
 
 let ctx = null, indexLoad = null;
@@ -31,19 +32,21 @@ function clipName(p){
 
 async function loadNative(card, syl){
   const idx = await loadIndex(), han = (card.hanzi.match(/\p{Script=Han}/gu) || []).join('');
-  let file = '', drawable = false;
+  let file = '', drawable = false, cuts = null;
   if([...han].length === 1){
     const n = clipName(syl[0].pinyin);
     if(idx.syllables.has(n)){ file = `s-${n}`; drawable = idx.syllables.get(n); }
   }else if(Object.hasOwn(idx.words, han)){
-    file = 'w-' + [...han].map(c => c.codePointAt(0).toString(16)).join('-'); drawable = !!idx.words[han];
+    file = 'w-' + [...han].map(c => c.codePointAt(0).toString(16)).join('-'); cuts = idx.words[han]; drawable = Array.isArray(cuts);
   }
   if(!file) return null;
   const res = await fetch(`./audio/${file}.mp3`);
   if(!res.ok) return null;
   const bytes = await res.arrayBuffer();
   const buffer = await new Promise((ok, no) => audio().decodeAudioData(bytes, ok, no));   // callback form: older Safari
-  return { buffer, pitch: drawable ? analyse(await to16k(buffer)) : null };
+  const pitch = drawable ? analyse(await to16k(buffer)) : null;
+  if(pitch && cuts) pitch.cuts = [0, ...cuts, pitch.length];   // where each syllable starts, worked out in advance
+  return { buffer, pitch };
 }
 
 const el = (tag, style, text) => { const e = document.createElement(tag); if(style) e.style.cssText = style; if(text != null) e.textContent = text; return e; };
@@ -133,6 +136,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     s.append(marks);
     const keep = chartBox.scrollLeft; chartBox.replaceChildren(s); chartBox.scrollLeft = keep;
   }
+  const nativeCuts = () => compare(native.pitch, native.pitch, tones).refCuts;
   let shapeCache = null;
   function nativeShape(){
     if(!native || !native.pitch) return guideShape(tones);
@@ -172,7 +176,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     if(!r || !graded) return out;
     if(!r.heard) return out + " I couldn't hear a clear pitch here. Try a little louder.";
     if(r.verdict === 'match') return out + ' Yours matches well.';
-    out += ` Yours ${DID[r.move]}${r.like && r.like !== k ? `, so it sounded more like tone ${r.like}` : ''}.`;
+    out += ` Yours ${DID[r.move]}${r.like && FITS[r.like].includes(r.move) ? `, so it sounded more like tone ${r.like}` : ''}.`;
     if(k === 4 && r.move === 'fall') out += ' Start higher and drop faster.';
     if(k === 2 && r.move === 'rise') out += ' Keep climbing right to the end.';
     if(k === 3 && r.move === 'fall') out += ' Fall less, and settle low.';
@@ -182,7 +186,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     picked = i; draw(); say(explain(i));
     const parts = [];
     if(result && result.refCuts && native) parts.push(piece(native, result.refCuts, i));
-    else if(native && native.pitch) parts.push(piece(native, splitSyllables(native.pitch, n), i));
+    else if(native && native.pitch) parts.push(piece(native, nativeCuts(), i));
     if(result && graded) parts.push(piece(mine, result.myCuts, i));
     if(parts.length) play(parts);
   }

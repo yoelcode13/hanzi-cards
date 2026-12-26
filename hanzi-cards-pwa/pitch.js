@@ -1,9 +1,11 @@
 // Pitch analysis for "Say it": measures the melody of a recording and compares it with a native one.
 // Pure maths on 16 kHz mono samples. No browser APIs, so it can be tested in Node.
 
+import MODEL from './tone-model.js';
+
 export const RATE = 16000;
 const HOP = 160;                 // one frame every 10 ms
-const FMIN = 70, FMAX = 500;     // range of speaking voices, Hz
+const FMIN = 55, FMAX = 500;     // range of speaking voices, Hz
 const LAG_MIN = Math.floor(RATE / FMAX), LAG_MAX = Math.ceil(RATE / FMIN);
 const WIN = 480;
 
@@ -248,23 +250,97 @@ export function guideShape(tones){
   });
 }
 
-const LOW3 = guideShape([3, 1])[0], DIP3 = guideShape([3])[0];
-
 const mean = a => { const v = a.filter(x => !isNaN(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : NaN; };
 
-// How different two melodies are, 0 = same. People differ in how far their voice travels, so the native
-// line may be stretched or squashed a little first, but not enough to make a flat line match a falling one.
-// The tone sits on the vowel, so the opening (often a consonant like l, m or r) and the last breath count less.
-const WEIGHT = Array.from({ length: POINTS }, (_, k) => Math.min(1, 0.08 + (k / (POINTS * 0.36)) ** 2, 0.2 + (POINTS - 1 - k) / 4));
-function shapeError(ref, me, stretch = 2){
-  let w = 0, mr = 0, mm = 0;
-  const k = ref.map((_, i) => i).filter(i => !isNaN(ref[i]) && !isNaN(me[i]));
-  k.forEach(i => { w += WEIGHT[i]; mr += WEIGHT[i] * ref[i]; mm += WEIGHT[i] * me[i]; }); mr /= w; mm /= w;
-  let rr = 0, rm = 0, m2 = 0;
-  k.forEach(i => { const r = ref[i] - mr, m = me[i] - mm; rr += WEIGHT[i] * r * r; rm += WEIGHT[i] * r * m; m2 += WEIGHT[i] * m * m; });
-  const g = Math.max(0.5, Math.min(stretch, rr ? rm / rr : 1));
-  const err = Math.max(0, m2 - 2 * g * rm + g * g * rr) / w, size = Math.max(rr * g * g, m2) / w;
-  return 2 * Math.sqrt(err / (size + 1.44));
+// ---- What the trained tone recogniser sees of one syllable (numbers must match how it was trained) ----
+export function toneFeatures(a, cuts, i){
+  const n = cuts.length - 1, spans = [];
+  for(let s = 0; s < n; s++){
+    let from = Math.max(0, cuts[s]), to = Math.max(from + 2, Math.min(a.length, cuts[s + 1]));
+    const v = []; for(let f = from; f < to; f++) if(!isNaN(a.pitch[f])) v.push([f, a.pitch[f]]);
+    spans.push({ from, to, v, mean: v.length ? v.reduce((q, x) => q + x[1], 0) / v.length : NaN });
+  }
+  const me = spans[i]; if(me.v.length < 5) return null;
+  const line = (v, k, of) => {                       // pitch at step k, bridging unvoiced gaps
+    const t = v[0][0] + (v[v.length - 1][0] - v[0][0]) * k / (of - 1);
+    let j = 0; while(j < v.length - 2 && v[j + 1][0] < t) j++;
+    const [f0, p0] = v[j], [f1, p1] = v[j + 1] || v[j];
+    return f1 === f0 ? p0 : p0 + (p1 - p0) * Math.max(0, Math.min(1, (t - f0) / (f1 - f0)));
+  };
+  const out = [];
+  // Shape and size are kept apart, because some voices travel much further than others.
+  const pts = Array.from({ length: 16 }, (_, k) => line(me.v, k, 16)), mid = pts.reduce((q, v) => q + v, 0) / 16;
+  const size = Math.sqrt(pts.reduce((q, v) => q + (v - mid) ** 2, 0) / 16);
+  for(const v of pts) out.push((v - mid) / (size + 0.6));
+  out.push(Math.log2(size + 0.3));
+  // Tones 2 and 3 can both dip and rise. What tells them apart is the rise compared with the dip before it.
+  let low = 1, high = 1; for(let k = 1; k < 15; k++){ if(pts[k] < pts[low]) low = k; if(pts[k] > pts[high]) high = k; }
+  const drop = Math.max(0, (pts[0] + pts[1]) / 2 - pts[low]), rise = Math.max(0, (pts[14] + pts[15]) / 2 - pts[low]);
+  out.push(low / 15, high / 15, drop / (size + 0.6), rise / (size + 0.6), Math.log2((rise + 0.5) / (drop + 0.5)));
+  const others = spans.filter((s, k) => k !== i && !isNaN(s.mean));
+  out.push(others.length ? (me.mean - others.reduce((q, s) => q + s.mean, 0) / others.length) / 4 : 0);
+  const len = me.to - me.from; out.push(Math.log2(len / 25), me.v.length / len);
+  let top = -99; for(let f = me.from; f < me.to; f++) top = Math.max(top, a.db[f]);
+  for(let k = 0; k < 8; k++){
+    const f0 = me.from + Math.floor(len * k / 8), f1 = Math.max(f0 + 1, me.from + Math.floor(len * (k + 1) / 8));
+    let e = 0, voiced = 0; for(let f = f0; f < f1; f++){ e += Math.max(-30, a.db[Math.min(a.length - 1, f)] - top); voiced += !isNaN(a.pitch[f]); }
+    out.push(e / (f1 - f0) / 10, voiced / (f1 - f0));
+  }
+  for(const [s, near] of [[spans[i - 1], 1], [spans[i + 1], 0]]){
+    if(!s || s.v.length < 4){ out.push(0, 0, 0, s ? 1 : 0); continue; }
+    const q = Math.max(2, s.v.length >> 2), edge = near ? s.v.slice(-q) : s.v.slice(0, q);
+    out.push((edge.reduce((z, x) => z + x[1], 0) / q - me.mean) / 4, (s.mean - me.mean) / 4, (line(s.v, 3, 4) - line(s.v, 0, 4)) / 4, 1);
+  }
+  out.push(n > 1 ? 1 : 0);
+  return out;
+}
+
+// ---- Tone recogniser: three small neural networks that vote ----
+const unpack = nets => nets.map(layers => layers.map(([rows, cols, scale, b64]) => {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), v = new DataView(bytes.buffer);
+  return { rows: rows - 1, cols, w: Float32Array.from({ length: rows * cols }, (_, i) => v.getInt16(i * 2, true) * scale) };   // last row = bias
+}));
+let nets = unpack(MODEL);
+export const useModel = m => { nets = unpack(m); };            // for testing
+// Chance of each tone, [tone 1, 2, 3, 4, neutral].
+export function recognise(features){
+  const total = [0, 0, 0, 0, 0];
+  for(const layers of nets){
+    let x = features;
+    layers.forEach(({ rows, cols, w }, l) => {
+      const y = new Array(cols).fill(0);
+      for(let c = 0; c < cols; c++){ let q = w[rows * cols + c]; for(let r = 0; r < rows; r++) q += x[r] * w[r * cols + c]; y[c] = l < layers.length - 1 ? Math.max(0, q) : q; }
+      x = y;
+    });
+    const top = Math.max(...x), e = x.map(v => Math.exp(v - top)), sum = e.reduce((a, b) => a + b, 0);
+    e.forEach((v, i) => total[i] += v / sum / nets.length);
+  }
+  return total;
+}
+// Where one syllable ends and the next begins is a judgement call, so average over a few splits.
+function toneChances(a, cutSets, i){
+  const all = cutSets.flatMap(cuts => (cuts.length > 2 ? [0, -4, 4] : [0]).map(d => cuts.map((c, k) => k === 0 || k === cuts.length - 1 ? c : c + d)))
+    .map(cuts => toneFeatures(a, cuts, i)).filter(Boolean).map(recognise);
+  return all.length ? all[0].map((_, t) => all.reduce((s, p) => s + p[t], 0) / all.length) : null;
+}
+
+// For native recordings, where the tones are known: move the splits to where those tones fit best.
+// Slow, so it's only run when the recordings are packaged; the results are saved in audio/index.json.
+export function fitSplits(a, tones, start){
+  const n = tones.length, cuts = start.slice(); if(n < 2) return { cuts, fit: tones.map((t, i) => { const f = toneFeatures(a, cuts, i); return f ? recognise(f)[t - 1] : 0; }) };
+  const smooth = f => { let lo = 0; for(let k = Math.max(0, f - 1); k <= Math.min(a.length - 1, f + 1); k++) lo = Math.min(lo, a.db[k]); return Math.min(24, -lo) / 24 + (isNaN(a.pitch[Math.min(a.length - 1, f)]) ? 0.6 : 0); };
+  const chance = (c, i) => { const f = toneFeatures(a, c, i); return f ? Math.log(recognise(f)[tones[i] - 1] + 0.02) : -4; };
+  const score = (c, b) => { let q = 0.8 * smooth(c[b]); for(let i = Math.max(0, b - 2); i < Math.min(n, b + 2); i++) q += chance(c, i); const l = Math.log2((c[b] - c[b - 1]) / (c[b + 1] - c[b])); return q - 0.5 * l * l; };
+  for(let round = 0; round < 3; round++){
+    let moved = false;
+    for(let b = 1; b < n; b++){
+      let best = score(cuts, b), at = cuts[b];
+      for(let f = cuts[b - 1] + 8; f <= cuts[b + 1] - 8; f += 2){ const c = cuts.slice(); c[b] = f; const q = score(c, b); if(q > best + 1e-6){ best = q; at = f; } }
+      if(at !== cuts[b]){ cuts[b] = at; moved = true; }
+    }
+    if(!moved) break;
+  }
+  return { cuts, fit: tones.map((t, i) => Math.exp(chance(cuts, i)) - 0.02) };
 }
 
 // Plain description of a melody: where it starts, turns and ends (semitones).
@@ -277,12 +353,15 @@ function movement(m){
   return { move: dips ? 'dip' : change > 1.5 ? 'rise' : change < -1.5 ? 'fall' : 'level', change };
 }
 
+const MATCH = 0.5, OFF = 0.12;
+
 // Compare the learner (`me`) with a native recording (`ref`), or with the textbook shape when ref is null.
 export function compare(me, ref, tones){
   const n = tones.length;
   let refSyl, mySyl, refCuts = null, myCuts;
   if(ref){
-    refCuts = splitSyllables(ref, n);
+    refCuts = ref.cuts && ref.cuts.length === n + 1 ? ref.cuts.map(c => Math.min(c, ref.length)) : splitSyllables(ref, n);
+    refCuts[n] = ref.length;
     const map = align(ref, me);
     const warped = map.map(j => at(me.pitch, j));
     refSyl = []; mySyl = []; myCuts = refCuts.map(c => c >= ref.length ? me.length : Math.round(map[c]));
@@ -296,26 +375,14 @@ export function compare(me, ref, tones){
   const diff = []; refSyl.forEach((r, i) => r.forEach((v, k) => { const d = mySyl[i][k] - v; if(!isNaN(d)) diff.push(d); }));
   diff.sort((a, b) => a - b); const shift = diff.length ? diff[diff.length >> 1] : 0;
   mySyl = mySyl.map(s => s.map(v => v - shift));
-  // Accept either this speaker's version or the standard shape of the tone: natives vary too.
-  const guide = guideShape(tones);
+  const cutSets = [splitSyllables(me, n)]; if(ref && n > 1) cutSets.push(myCuts);
   const syllables = tones.map((tone, i) => {
-    const r = refSyl[i], m = mySyl[i], ds = r.map((v, k) => m[k] - v).filter(v => !isNaN(v));
-    if(ds.length < POINTS * 0.35) return { tone, ref: r, me: m, heard: false };
-    const level = mean(ds);
-    let shape = Math.min(shapeError(r, m), shapeError(guide[i], m));
-    // Tone 3 is right both ways: staying low, or dipping and lifting again. A big drop is still tone 4.
-    if(tone === 3){
-      shape = Math.min(shape, shapeError(DIP3, m));
-      if(movement(m).change < -1.5) shape = Math.min(shape, shapeError(LOW3, m, 1.3));
-      else if(movement(m).move === 'level') shape = Math.max(shape, 1);   // flat is tone 1, however low it feels
-    }
-    // Which of the four tones does it resemble most? Used to say "that came out more like tone 2".
-    let like = tone, likeErr = shape;
-    if(tone < 5) for(let t = 1; t <= 4; t++) if(t !== tone){ const e = shapeError(guideShape([t])[0], m); if(e < likeErr){ likeErr = e; like = t; } }
-    const beaten = shape - likeErr;
-    const verdict = tone === 5 ? (shape < 1.3 ? 'match' : 'close')            // neutral tones are short and vary a lot
-      : shape <= 0.75 || (shape <= 1 && !beaten) ? 'match' : shape <= 1.3 && beaten < 0.4 ? 'close' : 'off';
-    return { tone, ref: r, me: m, heard: true, level, shape, like: beaten > 0.25 && likeErr < 0.9 ? like : 0, verdict, ...movement(m) };
+    const r = refSyl[i], m = mySyl[i], ds = r.map((v, k) => m[k] - v).filter(v => !isNaN(v)), p = toneChances(me, cutSets, i);
+    if(ds.length < POINTS * 0.35 || !p) return { tone, ref: r, me: m, heard: false };
+    const mine = p[tone - 1], rival = [1, 2, 3, 4].filter(t => t !== tone).sort((a, b) => p[b - 1] - p[a - 1])[0], other = p[rival - 1];
+    // Neutral tones are short and vary a lot, so they're never marked wrong.
+    const verdict = tone === 5 ? (mine > 0.25 ? 'match' : 'close') : mine >= MATCH ? 'match' : mine < OFF && other > 0.55 ? 'off' : 'close';
+    return { tone, ref: r, me: m, heard: true, chance: mine, like: verdict !== 'match' && other > 0.55 ? rival : 0, verdict, ...movement(m) };
   });
   return { syllables, refCuts, myCuts, guide: !ref };
 }
