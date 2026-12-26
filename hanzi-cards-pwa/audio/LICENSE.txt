@@ -1,0 +1,4 @@
+Native Mandarin recordings from Audio-CMN (https://github.com/hugolpz/audio-cmn), 2015,
+by Chen Wang (syllables, s-*.mp3), Yue Tan, Nicolas Vion (words, w-*.mp3) and Hugo Pierre Lopez.
+Licensed CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Files were renamed and a subset selected; the audio itself is unchanged.
