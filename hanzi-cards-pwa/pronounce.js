@@ -100,7 +100,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   const go = el('button', `${mono} display:block; width:100%; min-height:50px; border-radius:25px; border:1px solid ${t.seal}; background:${t.seal}; color:${t.card}; font-size:14px; cursor:pointer;`, 'Record');
   go.type = 'button';
   const foot = el('div', `font-size:11.5px; line-height:1.5; color:${t.inkSoft}; margin-top:12px;`);
-  dlg.append(head, chartBox, legend, detail, go, foot);
+  const sure = el('div', 'margin:0 0 16px;');
+  dlg.append(head, chartBox, legend, detail, sure, go, foot);
   dlg.addEventListener('keydown', e => e.stopPropagation());   // keep the card shortcuts from firing underneath
   dlg.addEventListener('click', e => { e.stopPropagation(); if(e.target === dlg){ const b = dlg.getBoundingClientRect(); if(e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dlg.close(); } });
   dlg.addEventListener('close', () => { closed = true; stopSound(); if(rec) rec.cancel(); dlg.remove(); if(opener && opener.focus) opener.focus(); });
@@ -194,6 +195,22 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     }
   }
   const say = msg => { detail.textContent = msg; };
+  // How sure the tone recogniser was, as one bar per tone. `i` is the syllable, or -1 for none.
+  function drawSure(i){
+    sure.replaceChildren();
+    const r = graded && result && i >= 0 && result.syllables[i];
+    if(!r || !r.heard) return;
+    sure.append(el('div', `${mono} font-size:11px; color:${t.inkSoft}; margin-bottom:8px;`, `What it heard in your ${syl[i].hanzi}`));
+    r.chances.forEach((p, k) => {
+      const goal = k + 1 === tones[i], pct = Math.round(p * 100);
+      if(k === 4 && !goal && pct < 5) return;
+      const row = el('div', 'display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:13.5px;');
+      const track = el('div', `flex:1; height:12px; border-radius:6px; overflow:hidden; background:${t.ruleLight};`);
+      track.append(el('div', `height:100%; width:${pct}%; border-radius:6px; background:${goal ? t.jade : t.inkFaint};`));
+      row.append(el('span', `width:112px; ${goal ? `font-weight:600; color:${t.jade};` : ''}`, (k === 4 ? 'Neutral' : `Tone ${k + 1}`) + (goal ? ' (goal)' : '')), track, el('span', 'width:40px; text-align:right;', pct + '%'));
+      sure.append(row);
+    });
+  }
   const toneName = k => k === 5 ? 'Neutral tone' : `Tone ${k}`;
   function explain(i){
     const s = syl[i], k = tones[i], goal = k === 3 && i < n - 1 ? 'stay low' : GOAL[k];
@@ -210,7 +227,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     return out;
   }
   function choose(i){
-    picked = i; draw(); say(explain(i));
+    picked = i; draw(); say(explain(i)); drawSure(i);
     const parts = [];
     if(result && result.refCuts && native) parts.push(piece(native, result.refCuts, i));
     else if(native && native.pitch) parts.push(piece(native, nativeCuts(), i));
@@ -220,9 +237,9 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   function summary(){
     if(!graded) return "Here's your melody over the standard tones. In long sentences the lines are only a rough match, so I don't mark each syllable. Tap one to see its tone.";
     const v = result.syllables.map(s => s.heard ? s.verdict : 'none'), good = v.filter(q => q === 'match').length;
-    if(good === n) return n === 1 ? 'Good match! ' + explain(0) : 'Every tone matches well. Tap a syllable to compare it up close.';
+    if(good === n) return n === 1 ? 'Good match! ' + explain(0) : 'Every tone matches well. Tap a syllable to see how sure it was.';
     const worst = ['off', 'none', 'close'].map(q => v.indexOf(q)).find(q => q >= 0);
-    return (n > 1 ? `${good} of ${n} tones match well. ` : '') + explain(worst) + (n > 1 ? ' Tap a syllable to hear just that part.' : '');
+    return (n > 1 ? `${good} of ${n} tones match well. ` : '') + explain(worst) + (n > 1 ? ' Tap a syllable to hear that part and see what it heard.' : '');
   }
 
   // ---- Recording ----
@@ -242,7 +259,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
         : err.name === 'NotFoundError' ? 'No microphone found. Connect one, then tap Record again.' : "Couldn't start the microphone. Close other apps that may be using it, then try again.");
     }
     if(cancelled || closed){ stream.getTracks().forEach(k => k.stop()); rec = null; return; }
-    result = null; mine = null; picked = -1; drawLegend(); draw();
+    result = null; mine = null; picked = -1; drawLegend(); draw(); drawSure(-1);
     go.disabled = false; go.textContent = '■ Stop'; go.setAttribute('aria-label', 'Stop recording'); say(`Listening… say ${hanzi}`);
     const src = a.createMediaStreamSource(stream), tap = a.createScriptProcessor(2048, 1, 1), mute = a.createGain(); mute.gain.value = 0;
     const chunks = [], step = a.sampleRate / RATE, trail = [], limit = 4 + n * 0.8, expect = 0.5 + n * 0.32;
@@ -257,7 +274,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
       const pitch = analyse(await to16k(buffer)); if(closed) return;
       if(!pitch || pitch.length < 6 * n){ draw(); return say("I couldn't hear a clear voice. Move closer to the microphone and try again."); }
       mine = { buffer, pitch }; result = compare(pitch, native && native.pitch, tones);
-      drawLegend(); draw(); say(summary() + (pitch.clipped ? ' (The recording was very loud, so try from a little further away.)' : ''));
+      drawLegend(); draw(); drawSure(n === 1 ? 0 : -1); say(summary() + (pitch.clipped ? ' (The recording was very loud, so try from a little further away.)' : ''));
     };
     rec = { cancel: () => finish(false), stop: () => finish(true) };
     tap.onaudioprocess = e => {

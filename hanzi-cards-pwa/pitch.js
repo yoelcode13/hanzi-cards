@@ -382,7 +382,7 @@ export function compare(me, ref, tones){
     const mine = p[tone - 1], rival = [1, 2, 3, 4].filter(t => t !== tone).sort((a, b) => p[b - 1] - p[a - 1])[0], other = p[rival - 1];
     // Neutral tones are short and vary a lot, so they're never marked wrong.
     const verdict = tone === 5 ? (mine > 0.25 ? 'match' : 'close') : mine >= MATCH ? 'match' : mine < OFF && other > 0.55 ? 'off' : 'close';
-    return { tone, ref: r, me: m, heard: true, chance: mine, like: verdict !== 'match' && other > 0.55 ? rival : 0, verdict, ...movement(m) };
+    return { tone, ref: r, me: m, heard: true, chance: mine, chances: p, like: verdict !== 'match' && other > 0.55 ? rival : 0, verdict, ...movement(m) };
   });
   return { syllables, refCuts, myCuts, guide: !ref };
 }
