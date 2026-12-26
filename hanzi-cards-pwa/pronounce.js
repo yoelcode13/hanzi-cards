@@ -49,6 +49,31 @@ async function loadNative(card, syl){
   return { buffer, pitch };
 }
 
+// iPhones keep sound quiet or in the earpiece while the page is in recording mode, so say which mode we're in.
+const audioMode = type => { try{ if(navigator.audioSession) navigator.audioSession.type = type; }catch(e){} };
+
+// Joins pieces of recordings, evened out in volume, into one WAV file.
+function toWav(list){
+  const rate = 24000, gap = Math.round(rate * 0.25), parts = list.map(({ buffer, from = 0, to = buffer.duration }) => {
+    const x = buffer.getChannelData(0), a = Math.max(0, from), n = Math.max(1, Math.floor((Math.min(buffer.duration, to) - a) * rate)), step = buffer.sampleRate / rate, out = new Float32Array(n);
+    let peak = 0.02;
+    for(let i = 0; i < n; i++){ const t = a * buffer.sampleRate + i * step, k = Math.floor(t), v = x[k] || 0; out[i] = v + ((x[k + 1] || 0) - v) * (t - k); peak = Math.max(peak, Math.abs(out[i])); }
+    const fade = Math.min(120, n >> 1);
+    for(let i = 0; i < n; i++) out[i] *= 0.85 / peak * Math.min(1, i / fade, (n - 1 - i) / fade);
+    return out;
+  });
+  const total = parts.reduce((s, q) => s + q.length + gap, 0), v = new DataView(new ArrayBuffer(44 + total * 2));
+  const word = (at, str) => [...str].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  word(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); word(36, 'data'); v.setUint32(40, total * 2, true);
+  let at = 44; for(const q of parts){ for(const x of q){ v.setInt16(at, x * 32767, true); at += 2; } at += gap * 2; }
+  return new Blob([v], { type: 'audio/wav' });
+}
+
+// "nǐ" said as tone 2 -> "ní"
+const MARKS = ['', '\u0304', '\u0301', '\u030c', '\u0300'];
+const withTone = (p, tone) => p.normalize('NFD').replace(/[\u0304\u0301\u030c\u0300]/, MARKS[tone]).normalize('NFC');
+
 const el = (tag, style, text) => { const e = document.createElement(tag); if(style) e.style.cssText = style; if(text != null) e.textContent = text; return e; };
 const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for(const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
@@ -59,7 +84,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   const dlg = el('dialog', `width:min(560px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 20px); overflow:auto; box-sizing:border-box; padding:20px; border:1px solid ${t.rule}; border-radius:18px; background:${t.card}; color:${t.ink}; font-family:'Source Serif 4',serif;`);
   dlg.setAttribute('aria-label', `Say ${hanzi}`);
   const opener = document.activeElement;
-  let closed = false, native = null, mine = null, result = null, picked = -1, rec = null, playing = [];
+  let closed = false, native = null, mine = null, result = null, picked = -1, rec = null, playUrl = '';
+  const player = new Audio();
 
   // Header
   const head = el('div', 'display:flex; justify-content:space-between; align-items:flex-start; gap:12px;');
@@ -87,15 +113,14 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   const tones = tonesOf(syl.map(s => s.pinyin), syl.map(s => s.hanzi).join('')), n = syl.length, graded = n <= FULL_FEEDBACK_MAX;
 
   // ---- Sound ----
-  function stopSound(){ playing.forEach(s => { try{ s.stop(); }catch(e){} }); playing = []; }
+  // Played through an ordinary audio element: iPhones mute Web Audio when the ringer switch is on silent.
+  function stopSound(){ player.pause(); if(playUrl){ URL.revokeObjectURL(playUrl); playUrl = ''; } }
   function play(list){       // [{ buffer, from, to }] one after another
-    stopSound(); const a = audio(); a.resume(); let when = a.currentTime + 0.05;
-    list.forEach(({ buffer, from = 0, to = buffer.duration }) => {
-      const s = a.createBufferSource(); s.buffer = buffer; s.connect(a.destination);
-      from = Math.max(0, from); const d = Math.max(0.05, Math.min(buffer.duration, to) - from);
-      s.start(when, from, d); when += d + 0.25; playing.push(s);
-    });
+    stopSound(); audioMode('playback');
+    playUrl = URL.createObjectURL(toWav(list)); player.src = playUrl;
+    player.play().catch(err => { if(!closed && err.name !== 'AbortError') say("Your browser wouldn't play the sound. Tap the button again, and check that your volume is up."); });
   }
+  const voiceOnly = () => ({ buffer: mine.buffer, from: mine.pitch.startSec - 0.15, to: mine.pitch.endSec + 0.25 });   // skip the silence around it
   const piece = (rec, cuts, i) => ({ buffer: rec.buffer, from: (rec.pitch.from + cuts[i]) / 100 - 0.03, to: (rec.pitch.from + cuts[i + 1]) / 100 + 0.04 });
 
   // ---- Chart ----
@@ -123,7 +148,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
       g.append(svg('rect', { x: i * colW + 2, y: 2, width: colW - 4, height: H - 4, rx: 10, fill: picked === i ? t.jadeLight : 'transparent', stroke: picked === i ? t.jade : t.ruleLight }));
       const text = (str, y, size, fill, font, weight) => { const e = svg('text', { x: (i + 0.5) * colW, y, 'text-anchor': 'middle', 'font-size': size, fill, 'font-weight': weight || 400 }); e.style.fontFamily = font; e.textContent = str; g.append(e); };
       text(sy.hanzi, H - 40, 18, t.ink, "'Noto Serif SC','PingFang SC','Microsoft YaHei',serif", 700);
-      text(sy.pinyin, H - 24, 12.5, t.seal, "'Source Serif 4',serif");
+      text(shown(i), H - 24, 12.5, t.seal, "'Source Serif 4',serif");
       if(v) text(VERDICT[v].join(' '), H - 8, 11, v === 'match' ? t.jade : v === 'off' ? t.seal : t.inkSoft, "'JetBrains Mono',monospace", 600);
       const pick = () => choose(i);
       g.addEventListener('click', pick);
@@ -136,6 +161,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     s.append(marks);
     const keep = chartBox.scrollLeft; chartBox.replaceChildren(s); chartBox.scrollLeft = keep;
   }
+  // Tone changes are shown as written -> said, because the line follows how it's said.
+  const shown = i => { const p = syl[i].pinyin; return tonesOf([p])[0] === tones[i] ? p : `${p} → ${withTone(p, tones[i])}`; };
   const nativeCuts = () => compare(native.pitch, native.pitch, tones).refCuts;
   let shapeCache = null;
   function nativeShape(){
@@ -156,8 +183,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     legend.replaceChildren();
     if(native) legend.append(key(t.jade, 8, real ? '▶ Native' : '▶ Native voice', () => play([native]), 'Play the native speaker'));
     else legend.append(key(t.jade, 8, '▶ Computer voice', () => { stopSound(); speak(hanzi); }, 'Play the computer voice'));
-    if(mine) legend.append(key(t.seal, 3, '▶ You', () => play([mine]), 'Play your recording'));
-    if(mine && native) legend.append(key('', 0, '▶ Both', () => play([native, mine]), 'Play the native speaker, then your recording'));
+    if(mine) legend.append(key(t.seal, 3, '▶ You', () => play([voiceOnly()]), 'Play your recording'));
+    if(mine && native) legend.append(key('', 0, '▶ Both', () => play([native, voiceOnly()]), 'Play the native speaker, then your recording'));
     foot.textContent = (real ? 'Green is a native speaker. ' : 'Green is the standard shape of each tone' + (native ? '' : ", because there's no native recording of this one") + '. ')
       + 'It compares tones only, not consonants or vowels. Your recording stays on this device and is gone when you close this.';
     if(native){
@@ -171,7 +198,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   function explain(i){
     const s = syl[i], k = tones[i], goal = k === 3 && i < n - 1 ? 'stay low' : GOAL[k];
     const marked = tonesOf([s.pinyin])[0], changed = marked !== k;
-    let out = changed ? `${s.hanzi} ${s.pinyin} changes to tone ${k} before the next syllable, so it should ${goal}.` : `${s.hanzi} ${s.pinyin}: ${toneName(k)} should ${goal}.`;
+    let out = changed ? `${s.hanzi} is written ${s.pinyin} but said ${withTone(s.pinyin, k)} (tone ${k}) before the next syllable, so it should ${goal}.` : `${s.hanzi} ${s.pinyin}: ${toneName(k)} should ${goal}.`;
     const r = result && result.syllables[i];
     if(!r || !graded) return out;
     if(!r.heard) return out + " I couldn't hear a clear pitch here. Try a little louder.";
@@ -202,7 +229,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   async function record(){
     stopSound(); if('speechSynthesis' in window) speechSynthesis.cancel();
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say("This browser can't record sound here. Try Chrome or Safari, using the https address.");
-    let cancelled = false, stream; const a = audio(); a.resume();
+    let cancelled = false, stream; audioMode('play-and-record'); const a = audio(); a.resume();
     rec = { cancel(){ cancelled = true; }, stop(){ cancelled = true; } };
     go.textContent = 'Waiting for the microphone…'; go.disabled = true;
     try{
@@ -222,7 +249,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     let total = 0, first = 0, last = 0, tail = new Float32Array(0), heard = 0;
     const finish = async (keep) => {
       if(!rec) return; rec = null;
-      tap.onaudioprocess = null; src.disconnect(); tap.disconnect(); mute.disconnect(); stream.getTracks().forEach(k => k.stop());
+      tap.onaudioprocess = null; src.disconnect(); tap.disconnect(); mute.disconnect(); stream.getTracks().forEach(k => k.stop()); a.suspend(); audioMode('playback');
       go.textContent = 'Record again'; go.removeAttribute('aria-label');
       if(!keep || closed) return;
       if(!total){ draw(); return say("I didn't get any sound. Tap Record and try again."); }
