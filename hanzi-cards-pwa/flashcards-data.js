@@ -667,7 +667,7 @@ export const Store = {
 export function uid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 export function newCard(hanzi, pinyin, meaning, deck, literal){
-  return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now(), v: 2 };
+  return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now(), v: 3 };
 }
 
 export * from './timing.js';   // review timing, daily limits and linked copies
