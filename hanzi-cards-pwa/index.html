@@ -74,15 +74,16 @@
   </header>
 
   <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px;">
-    <div style="display:flex; gap:16px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:{{ theme.inkSoft }};">
+    <div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:{{ theme.inkSoft }};">
       <sc-for list="{{ statsItems }}" as="s" hint-placeholder-count="3">
         <span><b style="color:{{ theme.ink }}; font-weight:700;">{{ s.value }}</b> {{ s.label }}</span>
       </sc-for>
     </div>
-    <div style="position:relative; width:52px; height:52px; flex-shrink:0;" title="Learned progress in this deck">
+    <div style="position:relative; width:52px; height:52px; flex-shrink:0;" title="{{ ringTitle }}">
       <svg width="52" height="52" viewBox="0 0 52 52">
         <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.ruleLight }}" stroke-width="5"></circle>
-        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" stroke-linecap="round" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ ringOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
+        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" opacity="0.35" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ startedOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
+        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ ringOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
       </svg>
       <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; color:{{ theme.jade }};">{{ ringPercent }}%</div>
     </div>
@@ -163,6 +164,10 @@
           <button type="button" onClick="{{ onAddFirstCard }}" style="margin-top:18px; min-height:44px; padding:0 22px; border-radius:22px; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }}; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer;">Add a card</button>
           <button type="button" onClick="{{ onOpenStarters }}" style="margin:10px 0 0 8px; font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">See starter decks</button>
         </sc-if>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;">
+          <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
+          <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Learn 10 more</button></sc-if>
+        </div>
       </div>
     </sc-if>
 
@@ -399,6 +404,16 @@
       </sc-if>
       <div style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }};">{{ lastBackupText }}</div>
     </div>
+    <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:24px; max-width:480px; margin:20px auto 0;">
+      <h2 style="margin:0 0 6px; font-weight:600; font-size:18px;">Review timing</h2>
+      <p style="color:{{ theme.inkSoft }}; font-size:14px; line-height:1.55; margin:0 0 14px;">Each time you remember a word, it waits longer before coming back. A word counts as learned once that gap reaches 21 days.</p>
+      <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px;">New words a day, all decks together
+        <select value="{{ newPerDay }}" onChange="{{ onNewPerDayChange }}" style="min-height:44px; padding:0 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:16px; cursor:pointer;">
+          <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="none">No limit</option>
+        </select>
+      </label>
+      <p style="color:{{ theme.inkSoft }}; font-size:12.5px; line-height:1.5; margin:14px 0 0;">Timing is based on SM-2 by Piotr Woźniak (SuperMemo).</p>
+    </div>
     <div style="text-align:center; font-size:12px; color:{{ theme.inkSoft }}; margin:24px 0 0;">Hanzi Cards · Made by Yoel · © 2026</div>
   </section>
   </sc-if>
@@ -535,6 +550,7 @@ class Component extends DCLogic {
       confirmDeckDelete:false, deletedDeck:null,
       backupMsg:'', restorePending:null, canUndoRestore:false, lastBackup:'',
       starterMsg:'', starterOpen:null,
+      newPerDay:10, extra:null,
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -558,6 +574,13 @@ class Component extends DCLogic {
     this.migrateHsk21Deck();
     this.backfillLiterals();
     this.migrateLiterals();
+    this.updateOldCards();
+    try{
+      const np = await mod.Store.get('newPerDay');
+      if(np && np.value) this.setState({newPerDay: np.value === 'none' ? Infinity : Number(np.value) || mod.NEW_PER_DAY});
+      const ex = await mod.Store.get('extraToday');
+      if(ex && ex.value) this.setState({extra: JSON.parse(ex.value)});
+    }catch(e){}
     try{
       const dp = await mod.Store.get('currentDeck');
       if(dp && dp.value) this.setState({currentDeck: dp.value});
@@ -686,23 +709,48 @@ class Component extends DCLogic {
     if(changed){ this.setState({cards: this.state.cards.slice()}); this.saveCards(); }
   }
 
-  buildQueue(){
-    const t = this.now();
-    const pool = this.cardsInCurrentDeck().filter(c => !c.suspended);
-    const queue = pool.filter(c => c.due <= t).sort((a,b) => a.due - b.due).map(c => c.id);
-    this.setState({queue, qIndex:0});
+  // Cards from before the gaps could grow, and copies of a word that aren't linked yet (timing.js).
+  updateOldCards(){
+    const d = this.data, cards = this.state.cards;
+    let changed = false;
+    cards.forEach(c => { if(d.updateOldCard(c)) changed = true; });
+    if(d.linkCopies(cards)) changed = true;
+    if(changed){ this.setState({cards: cards.slice()}); this.saveCards(cards); }
   }
 
-  syncQueueWithNewlyDue(){
-    const t = this.now();
-    const inQueue = new Set(this.state.queue);
-    const pool = this.cardsInCurrentDeck().filter(c => !c.suspended && c.due <= t);
-    let added = 0;
-    const queue = this.state.queue.slice();
-    pool.forEach(c => { if(!inQueue.has(c.id)){ queue.push(c.id); inQueue.add(c.id); added++; } });
-    if(added > 0) this.setState({queue});
-    return added;
+  plan(){ return this.data.todayPlan(this.state.cards, this.state.newPerDay, this.state.extra, this.now()); }
+  pickToday(){ return this.data.pickCards(this.cardsInCurrentDeck(), this.plan(), this.now()); }
+
+  buildQueue(){
+    this.setState({queue: this.pickToday().cards.map(c => c.id), qIndex:0});
   }
+
+  // Adds cards that have become due, and drops ones that no longer need studying today.
+  syncQueueWithNewlyDue(){
+    const ids = this.pickToday().cards.map(c => c.id);
+    const want = new Set(ids), have = new Set(this.state.queue);
+    const again = new Set(this.state.cards.filter(c => c.interval === 0 && c.reviewLog && c.reviewLog.length).map(c => c.id));
+    const kept = this.state.queue.filter(id => want.has(id) || again.has(id));
+    const queue = kept.concat(ids.filter(id => !have.has(id)));
+    if(queue.length !== this.state.queue.length || queue.some((id, i) => id !== this.state.queue[i])) this.setState({queue});
+  }
+
+  // "Learn 10 more" and "Keep reviewing" add to today only.
+  addExtra(kind){
+    const p = this.plan(), d = this.data, old = this.state.extra;
+    const extra = old && old.day === p.today ? {...old} : { day: p.today, fresh: 0, reviews: 0 };
+    if(kind === 'fresh') extra.fresh = p.startedToday.size + p.newLeft + 10 - (p.paused ? 0 : this.state.newPerDay);
+    else extra.reviews = p.reviewedToday.size + p.reviewsLeft + 30 - d.REVIEWS_PER_DAY;
+    d.Store.set('extraToday', JSON.stringify(extra));
+    this.setState({extra}, () => this.buildQueue());
+  }
+  onLearnMore = () => this.addExtra('fresh');
+  onKeepReviewing = () => this.addExtra('reviews');
+  onNewPerDayChange = (e) => {
+    const v = e.target.value;
+    this.data.Store.set('newPerDay', v);
+    this.setState({newPerDay: v === 'none' ? Infinity : Number(v)}, () => this.buildQueue());
+  };
 
   currentCard(){
     const { queue, qIndex, cards } = this.state;
@@ -772,15 +820,8 @@ class Component extends DCLogic {
   rate = (rating) => {
     const card = this.currentCard();
     if(!card || !this.state.isFlipped) return;
-    this.data.schedule(card, rating);
-    if(!card.reviewLog) card.reviewLog = [];
-    card.reviewLog.push({ rating, ts: this.now() });
-    if((rating === 'good' || rating === 'easy') && !card.learned){
-      card.learned = true;
-      card.learnedAt = this.now();
-    } else if((rating === 'again' || rating === 'hard') && card.learned){
-      card.learned = false;
-    }
+    this.data.review(card, rating, this.now());
+    this.data.shareProgress(card, this.state.cards);
     this.saveCards();
     if(rating === 'good' || rating === 'easy') this.celebrate();
     let queue = this.state.queue.slice();
@@ -846,7 +887,7 @@ class Component extends DCLogic {
 
   // ---- Learn mode ----
   buildLearnList(){
-    const learnBaseList = this.cardsInCurrentDeck().filter(c => c.learned);
+    const learnBaseList = this.cardsInCurrentDeck().filter(c => c.gotIt || c.learned);
     for(let i = learnBaseList.length - 1; i > 0; i--){
       const j = Math.floor(Math.random() * (i + 1));
       [learnBaseList[i], learnBaseList[j]] = [learnBaseList[j], learnBaseList[i]];
@@ -887,11 +928,11 @@ class Component extends DCLogic {
   toggleLearnMark = () => {
     const card = this.currentLearnCard();
     if(!card) return;
-    card.learned = !card.learned;
-    if(card.learned) card.learnedAt = this.now();
+    this.data.toggleKnown(card, this.now());
+    this.data.shareProgress(card, this.state.cards);
     this.saveCards();
     let { learnList, learnBaseList, learnIndex } = this.state;
-    if(!card.learned){
+    if(!card.learned && !card.gotIt){
       learnList = learnList.filter(c => c.id !== card.id);
       learnBaseList = learnBaseList.filter(c => c.id !== card.id);
       if(learnIndex >= learnList.length) learnIndex = Math.max(0, learnList.length - 1);
@@ -930,8 +971,8 @@ class Component extends DCLogic {
     this.buildQueue();
   }
   toggleLearned(card){
-    card.learned = !card.learned;
-    if(card.learned) card.learnedAt = this.now();
+    this.data.toggleKnown(card, this.now());
+    this.data.shareProgress(card, this.state.cards);
     this.saveCards();
     this.setState({cards: this.state.cards.slice()});
   }
@@ -954,6 +995,7 @@ class Component extends DCLogic {
     const missing = d.missingFromStarter(starter, this.state.cards);
     if(!missing.length) return;
     const cards = this.state.cards.concat(missing.map(w => d.newCard(w.hanzi, w.pinyin, w.meaning, starter.deck, w.literal)));
+    d.linkCopies(cards);   // words already in another deck keep their progress
     const had = starter.words.length - missing.length;
     const n = missing.length === 1 ? '1 card' : `${missing.length} cards`;
     this.setState({cards, starterMsg: `Added ${n} to "${starter.deck}".${had ? ` You already had the other ${had}.` : ''}`}, () => this.buildQueue());
@@ -1198,13 +1240,15 @@ class Component extends DCLogic {
       return;
     }
     const card = this.data.newCard(hanziTrim, pinyin.trim(), meaning.trim(), finalDeck, literal.trim());
+    card.own = true;   // words people add themselves come before ready-made ones
     const cards = this.state.cards.concat([card]);
+    this.data.linkCopies(cards);
     this.setState({
       cards,
       addForm:{hanzi:'', pinyin:'', meaning:'', literal:'', deck: finalDeck, confirmDup:false},
       englishMatches:[], englishStatus:'',
       formMsgColor: this.getTheme().jade,
-      formMsg: `Added ${hanzi.trim()} to "${finalDeck}" — it's in today's queue.`
+      formMsg: `Added ${hanzi.trim()} to "${finalDeck}". It's next in line in Learn.`
     });
     await this.saveCards(cards);
     this.buildQueue();
@@ -1252,6 +1296,21 @@ class Component extends DCLogic {
     };
   }
 
+  // What Learn says when there is nothing left to show.
+  doneForNow(pool, plan, t){
+    const d = this.data, left = d.pickCards(pool, plan, t);
+    const words = n => n === 1 ? '1 word' : `${n} words`;
+    const soon = pool.filter(c => !c.suspended && !d.isNew(c) && c.interval === 0 && c.due > t);
+    if(soon.length){
+      const mins = Math.max(1, Math.ceil((Math.min(...soon.map(c => c.due)) - t) / 60000));
+      return { title:'Nearly done', text: `${words(soon.length)} will be back in about ${mins} min. You can wait here or come back later.`, canLearnMore: left.newHeld > 0, canKeepReviewing: left.reviewsHeld > 0 };
+    }
+    const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
+      : left.newHeld > 0 ? (plan.paused ? 'You had a lot to review today, so new words wait until tomorrow.' : "You've had your new words for today. More come tomorrow.")
+      : 'Nothing is due right now. Add a new word or a starter deck, or come back tomorrow.';
+    return { title:'Done for today', text, canLearnMore: left.newHeld > 0, canKeepReviewing: left.reviewsHeld > 0 };
+  }
+
   renderVals(){
     const d = this.data;
     const theme = this.getTheme();
@@ -1259,7 +1318,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1277,29 +1336,33 @@ class Component extends DCLogic {
     const t = this.now();
     const pool = this.cardsInCurrentDeck();
     const active = pool.filter(c => !c.suspended);
-    const due = active.filter(c => c.due <= t).length;
+    const plan = this.plan();
+    const due = d.pickCards(pool, plan, t).cards.length;
     const total = pool.length;
     const excluded = pool.length - active.length;
     const learnedCount = pool.filter(c => c.learned).length;
+    const learningCount = pool.filter(d.isLearning).length;
     const statsItems = [
-      {label:'due', value: due}, {label:'total', value: total}, {label:'learned', value: learnedCount}
+      {label:'today', value: due}, {label:'learning', value: learningCount}, {label:'learned', value: learnedCount}, {label:'total', value: total}
     ];
     if(excluded > 0) statsItems.push({label:'excluded', value: excluded});
 
     const ringR = 21, ringCircumference = 2*Math.PI*ringR;
     const ringPercent = total ? Math.round(learnedCount/total*100) : 0;
     const ringOffset = ringCircumference * (1 - ringPercent/100);
+    const startedOffset = ringCircumference * (1 - (total ? (learnedCount + learningCount)/total : 0));
 
     const deckNames = this.getDeckNames();
-    const dueCountFor = (n) => this.state.cards.filter(c => (c.deck||'General')===n && !c.suspended && c.due<=t).length;
-    const allDue = this.state.cards.filter(c => !c.suspended && c.due<=t).length;
+    const inDeck = (n) => this.state.cards.filter(c => (c.deck||'General') === n);
+    const dueCountFor = (n) => d.pickCards(inDeck(n), plan, t).cards.length;
+    const allDue = d.pickCards(this.state.cards, plan, t).cards.length;
     const deckName = this.state.currentDeck;
     const deckCards = deckName === 'All' ? [] : this.cardsInCurrentDeck();
     const learnedInDeck = deckCards.filter(c => c.learned).length;
     const countCards = n => n === 1 ? '1 card' : `${n} cards`;
     const deletedDeck = this.state.deletedDeck;
-    const deckOptions = [{value:'All', label:`All Decks (${allDue} due)`}].concat(
-      deckNames.map(n => ({value:n, label:`${n} (${dueCountFor(n)} due / ${this.state.cards.filter(c=>(c.deck||'General')===n).length} total)`}))
+    const deckOptions = [{value:'All', label:`All Decks (${allDue} today)`}].concat(
+      deckNames.map(n => ({value:n, label:`${n} (${dueCountFor(n)} today / ${inDeck(n).length} total)`}))
     );
 
     const navDefs = [['review','Learn'],['learn','Review'],['browse','Browse'],['decks','Decks'],['stats','Stats'],['add','Add']];
@@ -1337,6 +1400,7 @@ class Component extends DCLogic {
 
     // Review
     const card = this.currentCard();
+    const done = card ? {} : this.doneForNow(pool, plan, t);
     let reviewCard = null;
     if(card){
       reviewCard = {
@@ -1377,7 +1441,7 @@ class Component extends DCLogic {
     const browseItems = items.map(c => {
       const editing = this.state.editingId === c.id;
       const literal = this.getLiteral(c);
-      const dueLabel = c.suspended ? 'excluded' : (c.due <= t ? 'due now' : d.dueIn(c.due - t));
+      const dueLabel = c.suspended ? 'excluded' : d.isNew(c) ? 'new' : d.dueIn(c.due - t);
       return {
         id: c.id, editing, notEditing: !editing,
         draft: editing ? this.state.editDraft : null,
@@ -1397,7 +1461,7 @@ class Component extends DCLogic {
         toggleBg: !c.suspended ? theme.jade : theme.ruleLight,
         toggleBorder: !c.suspended ? theme.jade : theme.rule,
         toggleThumbLeft: !c.suspended ? 16 : 1,
-        learned: c.learned, learnedTitle: c.learned ? 'Marked as learned' : 'Mark as learned',
+        learned: c.learned, learnedTitle: c.learned ? 'Learned. Tap to keep practising it' : 'I know this. Check again in 21 days',
         learnedBg: c.learned ? theme.jade : 'transparent', learnedBorder: c.learned ? theme.jade : theme.rule,
         learnedColor: c.learned ? theme.card : theme.inkFaint,
         onToggleLearned: () => this.toggleLearned(c),
@@ -1473,13 +1537,15 @@ class Component extends DCLogic {
       statsSearchTerm: this.state.statsSearchTerm, onStatsSearchChange: this.onStatsSearchChange,
       statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
-      navItems, statsItems, ringPercent, ringOffset, ringCircumference,
+      navItems, statsItems, ringPercent, ringOffset, startedOffset, ringCircumference, ringTitle: `${learnedCount} learned, ${learningCount} learning, ${total} in all`,
+      newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
+      canLearnMore: done.canLearnMore, canKeepReviewing: done.canKeepReviewing, onLearnMore: this.onLearnMore, onKeepReviewing: this.onKeepReviewing,
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,
       noCardsAtAll: this.state.cards.length === 0, onAddFirstCard: () => this.setView('add'),
-      emptyTitle: this.state.cards.length ? 'All caught up' : 'No cards yet',
-      emptyText: this.state.cards.length ? 'No cards are due right now. Add a new word, or come back later — spaced repetition works best with patience.'
+      emptyTitle: this.state.cards.length ? done.title : 'No cards yet',
+      emptyText: this.state.cards.length ? done.text
         : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Stats.',
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
@@ -1513,12 +1579,12 @@ class Component extends DCLogic {
       learnMarkBg: learnCard && learnCard.learned ? theme.jade : theme.card,
       learnMarkBorder: learnCard && learnCard.learned ? theme.jade : theme.rule,
       learnMarkColor: learnCard && learnCard.learned ? theme.card : theme.inkFaint,
-      learnMarkTitle: learnCard && learnCard.learned ? 'Marked as learned' : 'Mark as learned',
+      learnMarkTitle: learnCard && learnCard.learned ? 'Learned. Tap to keep practising it' : 'I know this. Check again in 21 days',
       onToggleLearnMark: this.toggleLearnMark,
-      learnPositionText: this.state.learnList.length ? `✓ learned card ${this.state.learnIndex+1} / ${this.state.learnList.length}` : '',
+      learnPositionText: this.state.learnList.length ? `${learnCard && learnCard.learned ? '✓ learned' : 'learning'} · ${this.state.learnIndex+1} / ${this.state.learnList.length}` : '',
       learnEmptyGlyph: learnEmptyHasSearch ? '空' : '卡',
-      learnEmptyTitle: learnEmptyHasSearch ? 'No matches' : 'No learned cards yet',
-      learnEmptyText: learnEmptyHasSearch ? `No learned cards match "${this.state.learnSearchTerm}". Try a different search.` : "Mark cards with the ✓ checkmark in Review, Learn, or Browse and they'll show up here for quick flip-through.",
+      learnEmptyTitle: learnEmptyHasSearch ? 'No matches' : 'Nothing to flip through yet',
+      learnEmptyText: learnEmptyHasSearch ? `No words match "${this.state.learnSearchTerm}". Try a different search.` : "Words show up here once you've got them right in Learn. Flipping through them is extra practice and doesn't change when they come back.",
 
       searchTerm: this.state.searchTerm, onSearchChange: this.onSearchChange,
       includeFilter: this.state.includeFilter, onIncludeFilterChange: this.onIncludeFilterChange,

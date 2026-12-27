@@ -667,42 +667,10 @@ export const Store = {
 export function uid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 export function newCard(hanzi, pinyin, meaning, deck, literal){
-  return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now() };
+  return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now(), v: 2 };
 }
 
-export const DAY = 86400000;
-const MINUTE = 60000;
-
-export function schedule(card, rating){
-  const now = Date.now();
-  if(rating === 'again'){ card.reps = 0; card.interval = 0; card.due = now + 2 * MINUTE; }
-  else if(rating === 'hard'){ card.interval = 10 * MINUTE / DAY; card.due = now + 10 * MINUTE; card.reps += 1; }
-  else if(rating === 'good'){ card.interval = 1; card.due = now + 1 * DAY; card.reps += 1; }
-  else if(rating === 'easy'){ card.interval = 3; card.due = now + 3 * DAY; card.reps += 1; }
-}
-
-export function previewInterval(card, rating){
-  const clone = JSON.parse(JSON.stringify(card));
-  schedule(clone, rating);
-  const ms = clone.due - Date.now();
-  const mins = Math.round(ms / MINUTE);
-  if(mins < 60) return mins + ' min';
-  const hours = Math.round(mins / 60);
-  if(hours < 24) return hours + ' hr';
-  const days = Math.round(hours / 24);
-  if(days === 1) return '1 day';
-  if(days < 30) return days + ' days';
-  if(days < 365) return Math.round(days/30) + ' mo';
-  return Math.round(days/365) + ' yr';
-}
-
-export function dueIn(ms){
-  const days = Math.round(ms / DAY);
-  if(days <= 0) return 'due now';
-  if(days === 1) return 'in 1 day';
-  if(days < 30) return 'in ' + days + ' days';
-  return 'in ' + Math.round(days/30) + ' mo';
-}
+export * from './timing.js';   // review timing, daily limits and linked copies
 
 export const SENTENCE_BANK = [
   { zh:"我是学生。", pinyin:"wǒ shì xué shēng.", en:"I am a student.", words:["我","是","学生"] },
