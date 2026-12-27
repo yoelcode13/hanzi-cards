@@ -40,6 +40,7 @@
   .app-nav{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
   .app-nav::-webkit-scrollbar{ display:none; }
   .app-nav button{ flex-shrink:0; }
+  .deck-pick:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
   .app-header{ flex-wrap:wrap; }
   .app-tools{ display:contents !important; }
   .app-nav{ order:3; flex:1 0 100%; gap:4px !important; }
@@ -91,11 +92,18 @@
 
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:24px;">
     <label style="font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }};">Deck</label>
-    <select value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="flex:1; min-width:0; max-width:280px; padding:9px 14px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px; cursor:pointer;">
-      <sc-for list="{{ deckOptions }}" as="d" hint-placeholder-count="2">
-        <option value="{{ d.value }}">{{ d.label }}</option>
-      </sc-for>
-    </select>
+    <!-- iPhones keep showing an old option label after it changes, so the visible text is drawn separately. -->
+    <div class="deck-pick" style="position:relative; flex:1; min-width:0; max-width:280px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px;">
+      <div aria-hidden="true" style="display:flex; align-items:center; gap:8px; padding:9px 14px; pointer-events:none;">
+        <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ deckLabel }}</span>
+        <svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 5 L5 2 L8 5 M2 9 L5 12 L8 9"></path></svg>
+      </div>
+      <select aria-label="Deck" value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; border:none; font-size:16px; cursor:pointer; background:{{ theme.card }}; color:{{ theme.ink }};">
+        <sc-for list="{{ deckOptions }}" as="d" hint-placeholder-count="2">
+          <option value="{{ d.value }}">{{ d.label }}</option>
+        </sc-for>
+      </select>
+    </div>
     <sc-if value="{{ canDeleteDeck }}" hint-placeholder-val="{{ false }}">
       <button type="button" onClick="{{ onAskDeleteDeck }}" style="flex-shrink:0; white-space:nowrap; background:none; border:none; padding:8px 4px; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px; text-decoration:underline; text-underline-offset:3px; cursor:pointer;">Delete deck</button>
     </sc-if>
@@ -1327,7 +1335,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1509,7 +1517,7 @@ class Component extends DCLogic {
     const statsCard = this.state.statsCardId ? this.state.cards.find(c => c.id === this.state.statsCardId) : null;
     let statsDetail = null;
     if(statsCard){
-      const log = statsCard.reviewLog || [];
+      const log = (statsCard.oldLog || []).concat(statsCard.reviewLog || []);
       const total = log.length;
       const counts = {again:0, hard:0, good:0, easy:0};
       log.forEach(e => { if(counts[e.rating] !== undefined) counts[e.rating]++; });
@@ -1566,7 +1574,7 @@ class Component extends DCLogic {
       deckUndoText: deletedDeck ? `Deleted "${deletedDeck.name}" (${countCards(deletedDeck.cards.length)}).` : '',
       onAskDeleteDeck: this.onAskDeleteDeck, onCancelDeleteDeck: this.onCancelDeleteDeck,
       onConfirmDeleteDeck: this.onConfirmDeleteDeck, onUndoDeleteDeck: this.onUndoDeleteDeck,
-      deckOptions, currentDeck: this.state.currentDeck, onDeckChange: this.onDeckChange,
+      deckOptions, deckLabel: (deckOptions.find(o => o.value === this.state.currentDeck) || deckOptions[0]).label, currentDeck: this.state.currentDeck, onDeckChange: this.onDeckChange,
 
       hasReviewCard: !!card, noReviewCard: !card, reviewCard, isFlipped: this.state.isFlipped,
       reviewFlipTransform: this.state.isFlipped ? 'rotateY(180deg)' : 'none',

@@ -25,8 +25,6 @@ function daysFrom(now, days){
 // Updates a card after the user presses a button.
 export function schedule(card, rating, now = Date.now()){
   const gap = card.interval >= 1 ? card.interval : 0;                               // days; 0 = not past day one
-  const late = gap && now > card.due ? Math.floor((now - card.due) / DAY) : 0;      // days past the due date
-  const known = gap + late / 2;                                                     // remembering it late counts for something
   let ease = card.ease || 2.5;                                                      // how fast this word's gap grows
   let days = 0;
   if(rating === 'again'){
@@ -37,9 +35,9 @@ export function schedule(card, rating, now = Date.now()){
     if(rating === 'hard'){
       if(gap){ ease -= 0.15; days = Math.max(gap + 1, gap * 1.2); }
     }else if(rating === 'good'){
-      days = gap ? Math.max(gap + 1, known * ease) : 1;
+      days = gap ? Math.max(gap + 1, gap * ease) : 1;
     }else{
-      days = gap ? Math.max(gap + 2, known * ease * 1.3) : 3;
+      days = gap ? Math.max(gap + 2, gap * ease * 1.3) : 3;
       if(gap) ease += 0.15;
     }
   }
@@ -76,14 +74,34 @@ export function toggleKnown(card, now = Date.now()){
 export const isNew = (card) => !(card.reviewLog && card.reviewLog.length) && !card.reps && !card.gotIt && !card.learned;
 export const isLearning = (card) => !!card.gotIt && !card.learned;
 
-// Cards saved before the gaps could grow: one Good used to mean "learned". Those become "learning". Nothing is lost.
-export function updateOldCard(card){
-  if(card.v >= 2) return false;
+// Brings cards saved by older versions up to date. Text, decks and past answers are kept.
+//  - Before 27 December 2026 one Good meant "learned", and gaps were always 1 or 3 days. Those words become "learning".
+//  - A word answered only once, over three weeks ago, says little about memory, so it starts fresh.
+//  - The first version with growing gaps pushed overdue words much too far ahead. Those answers are worked out again.
+const GROWING_GAPS_FROM = Date.UTC(2026, 11, 27, 18, 0);
+const OLD_ANSWER = 21 * DAY;
+
+export function updateOldCard(card, now = Date.now()){
+  if(card.v >= 3) return false;
   const log = card.reviewLog || [];
-  card.gotIt = !!card.learned || card.interval >= 1 || log.some(e => e.rating === 'good' || e.rating === 'easy');
-  card.interval = card.interval >= 1 ? Math.round(card.interval) : 0;
-  card.learned = false;
-  card.v = 2;
+  if(!(card.v >= 2)){
+    card.gotIt = !!card.learned || card.interval >= 1 || log.some(e => e.rating === 'good' || e.rating === 'easy');
+    card.interval = card.interval >= 1 ? Math.round(card.interval) : 0;
+    card.learned = false;
+  }
+  card.v = 3;
+  if(card.beforeMark) return true;   // the user ticked it as known
+  const before = log.filter(e => e.ts < GROWING_GAPS_FROM), since = log.filter(e => e.ts >= GROWING_GAPS_FROM);
+  const fresh = before.length === 1 && before[0].ts < (since.length ? since[0].ts : now) - OLD_ANSWER;
+  if(fresh){ card.oldLog = before; card.reviewLog = since; }   // still counted in Stats
+  if(!since.length){
+    if(fresh) Object.assign(card, { interval: 0, reps: 0, ease: 2.5, gotIt: false, learned: false, due: Math.min(card.due, now) });
+    return true;
+  }
+  const last = before.length && !fresh ? before[before.length - 1].rating : '';
+  const again = { interval: last === 'easy' ? 3 : last === 'good' ? 1 : 0, ease: 2.5, reps: 0, due: 0, learned: false };
+  for(const e of since) schedule(again, e.rating, e.ts);
+  if(again.interval < card.interval) Object.assign(card, { interval: again.interval, ease: again.ease, due: again.due, learned: again.learned });
   return true;
 }
 

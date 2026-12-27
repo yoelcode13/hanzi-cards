@@ -5,7 +5,7 @@ import * as T from '../hanzi-cards-pwa/timing.js';
 
 const at = (d, h = 20, m = 0) => new Date(2027, 0, d, h, m).getTime();
 let n = 0;
-const card = (o = {}) => ({ id: 'c' + n++, hanzi: '字' + n, pinyin: 'zì', meaning: 'x', deck: 'A', ease: 2.5, interval: 0, reps: 0, due: at(1, 8), learned: false, v: 2, ...o });
+const card = (o = {}) => ({ id: 'c' + n++, hanzi: '字' + n, pinyin: 'zì', meaning: 'x', deck: 'A', ease: 2.5, interval: 0, reps: 0, due: at(1, 8), learned: false, v: 3, ...o });
 const onDue = (c) => new Date(c.due).setHours(20);
 
 test('Good every time: 1, 3, 8, 20, 50 days, learned on the fifth', () => {
@@ -62,8 +62,34 @@ test('the same word in two decks: shown once, progress shared, hiding is not', (
   assert.ok(b.interval === 1 && b.due === a.due && b.gotIt && b.suspended && T.isNew(c));
   const late = card({ hanzi: '狗', pinyin: 'gǒu', deck: 'Mine' }); cards.push(late); assert.ok(T.linkCopies(cards)); assert.equal(late.due, a.due); assert.ok(!T.linkCopies(cards));
 });
+test('being late never makes the gap jump', () => {
+  const c = card({ interval: 3, reps: 1, gotIt: true, due: at(1) }); T.schedule(c, 'good', at(1) + 35 * T.DAY); assert.equal(c.interval, 8);
+});
+
+// The real dates matter here: growing gaps started on 27 December 2026.
+const day = (d, h = 20) => new Date(2026, 11, d, h).getTime(), now = day(27, 22);
+const old = (o) => card({ v: undefined, ease: 2.5, reps: 1, ...o });
 test('old cards: learned becomes learning, once', () => {
-  const c = card({ v: undefined, learned: true, interval: 3, reps: 4, reviewLog: [{ rating: 'easy', ts: at(1) }] }), h = card({ v: undefined, interval: 10 / 1440, reps: 1, reviewLog: [{ rating: 'hard', ts: 1 }] }), f = card({ v: undefined });
-  for(const x of [c, h, f]) assert.ok(T.updateOldCard(x) && !T.updateOldCard(x));
-  assert.ok(T.isLearning(c) && c.interval === 3); assert.ok(!T.isNew(h) && !T.isLearning(h) && h.interval === 0); assert.ok(T.isNew(f));
+  const c = old({ learned: true, interval: 3, due: day(27), reviewLog: [{ rating: 'easy', ts: day(24) }] }), h = old({ interval: 10 / 1440, reviewLog: [{ rating: 'hard', ts: day(20) }] }), f = old({ reps: 0 }), m = old({ learned: true, reps: 0 });
+  for(const x of [c, h, f, m]) assert.ok(T.updateOldCard(x, now) && !T.updateOldCard(x, now));
+  assert.ok(T.isLearning(c) && c.interval === 3); assert.ok(!T.isNew(h) && !T.isLearning(h) && h.interval === 0); assert.ok(T.isNew(f)); assert.ok(T.isLearning(m));
+});
+test('one answer long ago: the word starts fresh, and the answer is kept for Stats', () => {
+  const o = { interval: 3, gotIt: true, due: now - 35 * T.DAY, reviewLog: [{ rating: 'easy', ts: now - 38 * T.DAY }] };
+  for(const v of [undefined, 2]){
+    const a = old({ ...o, v, hanzi: '女儿', pinyin: 'nǚér' }), b = old({ ...o, v, hanzi: '女儿', pinyin: 'nǚ ér', reviewLog: o.reviewLog.slice() });
+    for(const c of [a, b]){ T.updateOldCard(c, now); assert.ok(T.isNew(c) && c.due <= now && c.oldLog.length === 1); assert.equal(T.previewInterval(c, 'good', now), '1 day'); }
+    assert.ok(!T.linkCopies([a, b]));
+  }
+  const twice = old({ ...o, v: 2, reviewLog: [{ rating: 'good', ts: now - 41 * T.DAY }, ...o.reviewLog] }); T.updateOldCard(twice, now); assert.ok(!T.isNew(twice)); assert.equal(T.previewInterval(twice, 'good', now), '8 days');
+});
+test('words that jumped too far are brought back; fine ones and ticked ones are not touched', () => {
+  const jumped = old({ v: 2, interval: 50, ease: 2.5, learned: true, gotIt: true, due: now + 50 * T.DAY, reviewLog: [{ rating: 'easy', ts: now - 38 * T.DAY }, { rating: 'good', ts: now - 1e6 }] });
+  T.updateOldCard(jumped, now); assert.ok(jumped.interval === 1 && !jumped.learned && T.isLearning(jumped) && jumped.due < now + 2 * T.DAY);
+  const two = old({ v: 2, interval: 50, learned: true, gotIt: true, due: now + 50 * T.DAY, reviewLog: [{ rating: 'good', ts: now - 40 * T.DAY }, { rating: 'easy', ts: now - 38 * T.DAY }, { rating: 'good', ts: now - 1e6 }] });
+  T.updateOldCard(two, now); assert.ok(two.interval === 8 && !two.learned);
+  const fine = old({ v: 2, interval: 8, gotIt: true, due: now + 8 * T.DAY, reviewLog: [{ rating: 'good', ts: day(20) }, { rating: 'easy', ts: day(24) }, { rating: 'good', ts: now - 1e6 }] });
+  const d = fine.due; T.updateOldCard(fine, now); assert.ok(fine.interval === 8 && fine.due === d);
+  const ticked = old({ v: 2, interval: 21, learned: true, gotIt: true, due: now + 21 * T.DAY, beforeMark: { interval: 0, due: 1, gotIt: false } });
+  T.updateOldCard(ticked, now); assert.ok(ticked.learned && ticked.interval === 21);
 });
