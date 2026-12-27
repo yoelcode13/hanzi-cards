@@ -58,7 +58,7 @@ export const IMPORT_BATCH_1 = [
   { hanzi:"对不起", pinyin:"duì bu qǐ", meaning:"sorry" },
   { hanzi:"没关系", pinyin:"méi guān xi", meaning:"it's okay / no problem" },
   { hanzi:"同学", pinyin:"tóng xué", meaning:"classmate" },
-  { hanzi:"不客气", pinyin:"bù kè qi", meaning:"you're welcome" },
+  { hanzi:"不客气", pinyin:"bú kè qi", meaning:"you're welcome" },
   { hanzi:"谢谢", pinyin:"xiè xie", meaning:"thank you" },
   { hanzi:"快乐", pinyin:"kuài lè", meaning:"happy" },
   { hanzi:"米饭", pinyin:"mǐ fàn", meaning:"cooked rice" },
@@ -357,7 +357,7 @@ export const IMPORT_BATCH_HSK1 = [
   { hanzi:"桌子", pinyin:"zhuōzi", meaning:"desk" },
   { hanzi:"椅子", pinyin:"yǐzi", meaning:"chair" },
   { hanzi:"谢谢", pinyin:"xièxie", meaning:"thank you" },
-  { hanzi:"不客气", pinyin:"bù kèqi", meaning:"you're welcome" },
+  { hanzi:"不客气", pinyin:"bú kèqi", meaning:"you're welcome" },
   { hanzi:"再见", pinyin:"zàijiàn", meaning:"goodbye" },
   { hanzi:"请", pinyin:"qǐng", meaning:"please" },
   { hanzi:"对不起", pinyin:"duìbuqǐ", meaning:"sorry" },
@@ -1054,7 +1054,7 @@ const ANIMALS = words([
   ["猪", "zhū", "pig"],
   ["老虎", "lǎo hǔ", "tiger"],
   ["猴子", "hóu zi", "monkey"],
-  ["只", "zhī", "counting word for animals"],
+  ["一只", "yì zhī", "one (animals): 一只猫, a cat"],
 ]);
 
 const ZODIAC = words([
@@ -1112,7 +1112,7 @@ const TRAVEL = words([
   ["哪里", "nǎ lǐ", "where"],
   ["左", "zuǒ", "left"],
   ["右", "yòu", "right"],
-  ["一直走", "yī zhí zǒu", "go straight"],
+  ["一直走", "yì zhí zǒu", "go straight"],
   ["附近", "fù jìn", "nearby"],
   ["远", "yuǎn", "far"],
   ["近", "jìn", "near"],
@@ -1267,6 +1267,51 @@ const SLANG = words([
   ["秒回", "miǎo huí", "to reply instantly", "second + reply"],
 ]);
 
+const MEASURE = words([
+  ["一个", "yí gè", "one (people and most things): 一个人, a person"],
+  ["一只", "yì zhī", "one (animals): 一只猫, a cat"],
+  ["一本", "yì běn", "one (books): 一本书, a book"],
+  ["一张", "yì zhāng", "one (flat things): 一张票, a ticket"],
+  ["一条", "yì tiáo", "one (long, thin things): 一条鱼, a fish"],
+  ["一件", "yí jiàn", "one (clothes, matters): 一件衣服, a piece of clothing"],
+  ["一杯", "yì bēi", "a cup of: 一杯茶, a cup of tea"],
+  ["一瓶", "yì píng", "a bottle of: 一瓶水, a bottle of water"],
+  ["一碗", "yì wǎn", "a bowl of: 一碗米饭, a bowl of rice"],
+  ["一块", "yí kuài", "a piece of: 一块蛋糕, a piece of cake"],
+  ["一双", "yì shuāng", "a pair of: 一双鞋, a pair of shoes"],
+  ["一把", "yì bǎ", "one (things you hold): 一把雨伞, an umbrella"],
+  ["一辆", "yí liàng", "one (cars, bikes): 一辆车, a car"],
+  ["一家", "yì jiā", "one (shops, companies): 一家商店, a store"],
+  ["一位", "yí wèi", "one (people, polite): 一位老师, a teacher"],
+  ["一朵", "yì duǒ", "one (flowers, clouds): 一朵花, a flower"],
+  ["一棵", "yì kē", "one (trees, plants): 一棵树, a tree"],
+  ["一次", "yí cì", "once / one time"],
+  ["一些", "yì xiē", "some / a few"],
+  ["一点", "yì diǎn", "a little"],
+]);
+
+const MODALS = words([
+  ["会", "huì", "can (a skill you learned) / will"],
+  ["能", "néng", "can / to be able to"],
+  ["可以", "kě yǐ", "may / can (allowed to)"],
+  ["想", "xiǎng", "would like to"],
+  ["要", "yào", "to want to / going to"],
+  ["应该", "yīng gāi", "should"],
+  ["需要", "xū yào", "to need to"],
+  ["必须", "bì xū", "must"],
+  ["得走了", "děi zǒu le", "have to go now (得 děi: have to)"],
+  ["愿意", "yuàn yì", "to be willing to"],
+  ["肯", "kěn", "to agree to / be willing to"],
+  ["敢", "gǎn", "to dare to"],
+  ["可能", "kě néng", "might / maybe"],
+  ["打算", "dǎ suàn", "to plan to"],
+  ["不会", "bú huì", "can't (never learned) / won't"],
+  ["不能", "bù néng", "can't / not able to"],
+  ["不想", "bù xiǎng", "don't want to"],
+  ["不要", "bú yào", "don't! / don't want"],
+  ["不用", "bú yòng", "don't need to"],
+]);
+
 const uniqueWords = (list) => Array.from(new Map(list.map(w => [w.hanzi, w])).values());
 
 // `deck` is the deck name the cards get. Topic decks are always added whole. The bigger lists
@@ -1281,6 +1326,8 @@ export const STARTER_DECKS = [
   { deck:'Weather', glyph:'雨', about:'Sun, rain, snow and the four seasons', topic:true, words:WEATHER },
   { deck:'School and college', glyph:'学', about:'Classes, exams, dorm life and your major', topic:true, words:SCHOOL },
   { deck:'Slang', glyph:'酷', about:'What people say online and with friends', topic:true, words:SLANG },
+  { deck:'Measure words', glyph:'个', about:'The counting words Chinese puts after a number', topic:true, words:MEASURE },
+  { deck:'Modal verbs', glyph:'能', about:'Can, should, must, want to, and how to say no', topic:true, words:MODALS },
   { deck:'Colors', glyph:'色', about:'The eleven basic colors', topic:true, words:COLORS },
   { deck:'Animals', glyph:'猫', about:'Pets, farm animals and a panda', topic:true, words:ANIMALS },
   { deck:'Zodiac animals', glyph:'龙', about:'All twelve, in zodiac order', topic:true, words:ZODIAC },
