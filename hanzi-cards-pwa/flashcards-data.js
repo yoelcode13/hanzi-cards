@@ -1447,7 +1447,6 @@ const HSK3 = words([
   ["一般", "yì bān", "ordinary / generally"],
   ["一定", "yí dìng", "definitely"],
   ["一共", "yí gòng", "altogether"],
-  ["一会儿", "yí huìr", "a little while"],
   ["一样", "yí yàng", "the same"],
   ["一直", "yì zhí", "all along / straight"],
   ["以前", "yǐ qián", "before / in the past"],
