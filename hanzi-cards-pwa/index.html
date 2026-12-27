@@ -151,6 +151,9 @@
             </button>
           </sc-for>
         </div>
+        <sc-if value="{{ showRateTip }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:14px 0 0; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }}; text-align:center;">Didn't remember it? Press Again, even if it felt close.</p>
+        </sc-if>
       </sc-if>
       <div style="margin-top:18px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:{{ theme.inkFaint }}; letter-spacing:0.06em; text-align:center;">space to flip · 1–4 to rate · ♪ to hear it · {{ queueLeftText }}</div>
     </div>
@@ -562,7 +565,13 @@ class Component extends DCLogic {
   }
 
   async componentDidMount(){
-    const mod = await import('./flashcards-data.js');
+    let mod;
+    try{ mod = await import('./flashcards-data.js'); }
+    catch(err){ // a file didn't arrive, for example during an update: try once more
+      if(!sessionStorage.getItem('retriedLoad')){ sessionStorage.setItem('retriedLoad', '1'); setTimeout(() => location.reload(), 1500); }
+      throw err;
+    }
+    sessionStorage.removeItem('retriedLoad');
     this.data = mod;
     try{
       const dm = await mod.Store.get('darkMode');
@@ -1320,7 +1329,7 @@ class Component extends DCLogic {
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
         navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
-        rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
+        showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
         onFlipLearnCard:()=>{}, learnPrevDisabled:true, learnNextDisabled:true, onLearnPrev:()=>{}, onLearnNext:()=>{},
         learnMarkBg:theme.card, learnMarkBorder:theme.rule, learnMarkColor:theme.inkFaint, learnMarkTitle:'', onToggleLearnMark:()=>{},
@@ -1565,6 +1574,7 @@ class Component extends DCLogic {
       reviewFrontVisibility: this.state.isFlipped ? 'hidden' : 'visible',
       reviewBackVisibility: this.state.isFlipped ? 'visible' : 'hidden',
       onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card.hanzi); },
+      showRateTip: this.state.cards.reduce((n, c) => n + (c.reviewLog ? c.reviewLog.length : 0), 0) < 30,   // only while the buttons are new to someone
       rateOptions, queueLeftText: `${this.state.queue.length} left in queue`,
       particles: this.state.particles, sealShow: this.state.sealShow,
 
