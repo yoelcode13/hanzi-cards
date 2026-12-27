@@ -40,6 +40,10 @@
   .app-nav{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
   .app-nav::-webkit-scrollbar{ display:none; }
   .app-nav button{ flex-shrink:0; }
+  .app-header{ flex-wrap:wrap; }
+  .app-tools{ display:contents !important; }
+  .app-nav{ order:3; flex:1 0 100%; gap:4px !important; }
+  .app-nav button{ flex:1 1 auto; min-height:40px; padding:0 4px !important; letter-spacing:0 !important; }
 </style>
 </helmet>
 <div style="min-height:100vh; overflow-x:hidden; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; -webkit-font-smoothing:antialiased; transition:background 0.25s ease, color 0.25s ease;">
@@ -50,7 +54,7 @@
       <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:900; font-size:30px; color:{{ theme.seal }}; line-height:1;">字</span>
       <span style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:{{ theme.inkSoft }};">Hanzi Cards</span>
     </div>
-    <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+    <div class="app-tools" style="display:flex; align-items:center; gap:14px; min-width:0;">
       <label class="yinyang" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
         <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="position:absolute; opacity:0; width:1px; height:1px;">
         <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%; transform:rotate({{ yinYangTurn }}deg); transition:transform 0.5s ease;">
@@ -157,6 +161,7 @@
         <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ emptyText }}</p>
         <sc-if value="{{ noCardsAtAll }}" hint-placeholder-val="{{ false }}">
           <button type="button" onClick="{{ onAddFirstCard }}" style="margin-top:18px; min-height:44px; padding:0 22px; border-radius:22px; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }}; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer;">Add a card</button>
+          <button type="button" onClick="{{ onOpenStarters }}" style="margin:10px 0 0 8px; font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">See starter decks</button>
         </sc-if>
       </div>
     </sc-if>
@@ -398,6 +403,53 @@
   </section>
   </sc-if>
 
+  <sc-if value="{{ isDecks }}" hint-placeholder-val="{{ false }}">
+  <section>
+    <h2 style="margin:0 0 6px; font-weight:600; font-size:26px;">Starter decks</h2>
+    <p style="color:{{ theme.inkSoft }}; font-size:15px; line-height:1.55; margin:0 0 20px;">Add a ready-made deck and its cards go straight into Learn. You can delete it whenever you like.</p>
+    <div role="status">
+      <sc-if value="{{ starterMsg }}" hint-placeholder-val="{{ false }}"><div style="margin:0 0 20px; padding:12px 16px; background:{{ theme.jadeLight }}; border-radius:12px; font-size:14px; line-height:1.5;">{{ starterMsg }}</div></sc-if>
+    </div>
+    <sc-for list="{{ starterGroups }}" as="g" hint-placeholder-count="2">
+      <h3 style="margin:0 0 12px; font-weight:600; font-size:17px;">{{ g.title }}</h3>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:32px;">
+        <sc-for list="{{ g.decks }}" as="s" hint-placeholder-count="4">
+          <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:16px 18px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+              <div aria-hidden="true" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:38px; line-height:1.2; width:42px; text-align:center; flex-shrink:0; color:{{ theme.seal }};">{{ s.glyph }}</div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:17px; font-weight:600;">{{ s.deck }}</div>
+                <div style="font-size:13.5px; line-height:1.45; color:{{ theme.inkSoft }};">{{ s.about }}</div>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px;">
+              <sc-if value="{{ s.canAdd }}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{ s.onAdd }}" aria-label="{{ s.addTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">{{ s.addLabel }}</button>
+              </sc-if>
+              <sc-if value="{{ s.canStudy }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ s.onStudy }}" aria-label="{{ s.studyTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Study</button>
+              </sc-if>
+              <button type="button" onClick="{{ s.onToggle }}" aria-expanded="{{ s.expanded }}" aria-label="{{ s.toggleTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; padding:0 8px; background:none; border:none; color:{{ theme.ink }}; text-decoration:underline; text-underline-offset:3px;">{{ s.toggleLabel }}</button>
+              <span style="margin-left:auto; font-size:13px; color:{{ theme.inkSoft }};">{{ s.status }}</span>
+            </div>
+            <sc-if value="{{ s.open }}" hint-placeholder-val="{{ false }}">
+              <div tabindex="0" role="region" aria-label="{{ s.listTitle }}" style="margin-top:14px; max-height:340px; overflow-y:auto; border-top:1px solid {{ theme.ruleLight }};">
+                <sc-for list="{{ s.words }}" as="w" hint-placeholder-count="0">
+                  <div style="padding:10px 2px; border-bottom:1px solid {{ theme.ruleLight }};">
+                    <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:19px; margin-right:10px;">{{ w.hanzi }}</span>
+                    <span style="font-style:italic; font-size:14.5px; color:{{ theme.seal }};">{{ w.pinyin }}</span>
+                    <div style="font-size:14px; line-height:1.45; color:{{ theme.inkSoft }};">{{ w.meaning }}</div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </section>
+  </sc-if>
+
   <sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
   <section>
     <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:28px; max-width:440px; margin:0 auto;">
@@ -482,6 +534,7 @@ class Component extends DCLogic {
       englishMatches:[], englishStatus:'',
       confirmDeckDelete:false, deletedDeck:null,
       backupMsg:'', restorePending:null, canUndoRestore:false, lastBackup:'',
+      starterMsg:'', starterOpen:null,
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -765,7 +818,7 @@ class Component extends DCLogic {
   }
 
   setView = (view) => {
-    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null});
+    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -893,6 +946,23 @@ class Component extends DCLogic {
     this.setState({cards, editingId: this.state.editingId === id ? null : this.state.editingId});
     this.saveCards(cards);
     this.buildQueue();
+  }
+
+  // ---- Starter decks ----
+  addStarter(starter){
+    const d = this.data;
+    const missing = d.missingFromStarter(starter, this.state.cards);
+    if(!missing.length) return;
+    const cards = this.state.cards.concat(missing.map(w => d.newCard(w.hanzi, w.pinyin, w.meaning, starter.deck, w.literal)));
+    const had = starter.words.length - missing.length;
+    const n = missing.length === 1 ? '1 card' : `${missing.length} cards`;
+    this.setState({cards, starterMsg: `Added ${n} to "${starter.deck}".${had ? ` You already had the other ${had}.` : ''}`}, () => this.buildQueue());
+    this.saveCards(cards);
+  }
+
+  studyStarter(starter){
+    this.data.Store.set('currentDeck', starter.deck);
+    this.setState(s => ({currentDeck: starter.deck, isFlipped:false, addForm:{...s.addForm, deck: starter.deck}}), () => this.setView('review'));
   }
 
   // ---- Backup ----
@@ -1187,7 +1257,7 @@ class Component extends DCLogic {
     const theme = this.getTheme();
     document.documentElement.style.background = theme.bg;   // also colours the area beyond the page edges
     if(!d || !this.state.loaded){
-      return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
+      return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
         navItems:[], statsItems:[], ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
@@ -1232,7 +1302,7 @@ class Component extends DCLogic {
       deckNames.map(n => ({value:n, label:`${n} (${dueCountFor(n)} due / ${this.state.cards.filter(c=>(c.deck||'General')===n).length} total)`}))
     );
 
-    const navDefs = [['review','Learn'],['learn','Review'],['browse','Browse'],['stats','Stats'],['add','Add']];
+    const navDefs = [['review','Learn'],['learn','Review'],['browse','Browse'],['decks','Decks'],['stats','Stats'],['add','Add']];
     const navItems = navDefs.map(([key,label]) => ({
       key, label,
       isActive: this.state.view === key,
@@ -1241,6 +1311,29 @@ class Component extends DCLogic {
       border: this.state.view === key ? theme.ink : theme.rule,
       onClick: () => this.setView(key)
     }));
+
+    // Starter decks
+    const starterItem = (st) => {
+      const missing = d.missingFromStarter(st, this.state.cards).length;
+      const open = this.state.starterOpen === st.deck;
+      const inDeck = this.state.cards.some(c => c.deck === st.deck);
+      const partly = missing > 0 && inDeck;
+      return {
+        glyph: st.glyph, deck: st.deck, about: st.about,
+        canAdd: missing > 0, addLabel: partly ? `Add ${missing} missing` : 'Add deck', addTitle: partly ? `Add ${missing} missing to ${st.deck}` : `Add ${st.deck}`,
+        onAdd: () => this.addStarter(st),
+        canStudy: inDeck, studyTitle: `Study ${st.deck}`, onStudy: () => this.studyStarter(st),
+        status: missing === 0 ? (inDeck ? 'In your decks' : 'You have all of these') : `${st.words.length} words`,
+        open, expanded: open ? 'true' : 'false', toggleLabel: open ? `Hide words` : `See words`,
+        toggleTitle: `${open ? 'Hide' : 'See'} words in ${st.deck}`, listTitle: `${st.deck} words`,
+        onToggle: () => this.setState({starterOpen: open ? null : st.deck}),
+        words: open ? st.words : []
+      };
+    };
+    const starterGroups = this.state.view !== 'decks' ? [] : [
+      {title:'By topic', decks: d.STARTER_DECKS.filter(st => st.topic).map(starterItem)},
+      {title:'Bigger lists', decks: d.STARTER_DECKS.filter(st => !st.topic).map(starterItem)}
+    ];
 
     // Review
     const card = this.currentCard();
@@ -1375,7 +1468,8 @@ class Component extends DCLogic {
       yinYangTurn: this.state.darkMode ? 180 : 0, yinYangRim: this.state.darkMode ? '#F2F2F2' : '#1A1A1A',
       isReview: this.state.view === 'review', isLearn: this.state.view === 'learn',
       isBrowse: this.state.view === 'browse', isAdd: this.state.view === 'add',
-      isStats: this.state.view === 'stats',
+      isStats: this.state.view === 'stats', isDecks: this.state.view === 'decks',
+      starterMsg: this.state.starterMsg, starterGroups, onOpenStarters: () => this.setView('decks'),
       statsSearchTerm: this.state.statsSearchTerm, onStatsSearchChange: this.onStatsSearchChange,
       statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
@@ -1386,7 +1480,7 @@ class Component extends DCLogic {
       noCardsAtAll: this.state.cards.length === 0, onAddFirstCard: () => this.setView('add'),
       emptyTitle: this.state.cards.length ? 'All caught up' : 'No cards yet',
       emptyText: this.state.cards.length ? 'No cards are due right now. Add a new word, or come back later — spaced repetition works best with patience.'
-        : 'Add your first word and it will show up here to study. If you have a backup, you can restore it in Stats.',
+        : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Stats.',
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
