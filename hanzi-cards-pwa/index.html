@@ -1316,7 +1316,6 @@ class Component extends DCLogic {
     const starterItem = (st) => {
       const missing = d.missingFromStarter(st, this.state.cards).length;
       const open = this.state.starterOpen === st.deck;
-      const unit = st.sentences ? 'sentences' : 'words';
       const inDeck = this.state.cards.some(c => c.deck === st.deck);
       const partly = missing > 0 && inDeck;
       return {
@@ -1324,9 +1323,9 @@ class Component extends DCLogic {
         canAdd: missing > 0, addLabel: partly ? `Add ${missing} missing` : 'Add deck', addTitle: partly ? `Add ${missing} missing to ${st.deck}` : `Add ${st.deck}`,
         onAdd: () => this.addStarter(st),
         canStudy: inDeck, studyTitle: `Study ${st.deck}`, onStudy: () => this.studyStarter(st),
-        status: missing === 0 ? (inDeck ? 'In your decks' : 'You have all of these') : `${st.words.length} ${unit}`,
-        open, expanded: open ? 'true' : 'false', toggleLabel: open ? `Hide ${unit}` : `See ${unit}`,
-        toggleTitle: `${open ? 'Hide' : 'See'} ${unit} in ${st.deck}`, listTitle: `${st.deck} ${unit}`,
+        status: missing === 0 ? (inDeck ? 'In your decks' : 'You have all of these') : `${st.words.length} words`,
+        open, expanded: open ? 'true' : 'false', toggleLabel: open ? `Hide words` : `See words`,
+        toggleTitle: `${open ? 'Hide' : 'See'} words in ${st.deck}`, listTitle: `${st.deck} words`,
         onToggle: () => this.setState({starterOpen: open ? null : st.deck}),
         words: open ? st.words : []
       };

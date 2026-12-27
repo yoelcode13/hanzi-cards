@@ -1084,9 +1084,6 @@ export const STARTER_DECKS = [
   { deck:'First words', glyph:'你', about:'Greetings, pronouns and everyday basics', words:uniqueWords(SEED.concat(IMPORT_BATCH_1)) },
   { deck:'HSK 1', glyph:'一', about:'Words from the first level of the HSK exam', words:uniqueWords(IMPORT_BATCH_HSK1) },
   { deck:'HSK 2', glyph:'二', about:'Words from the second level', words:uniqueWords(IMPORT_BATCH_HSK2) },
-  { deck:'HSK 2.1', glyph:'加', about:'More words around the second level', words:uniqueWords(IMPORT_BATCH_2) },
-  { deck:'HSK 2 Sentences', glyph:'句', about:'Short everyday sentences', sentences:true, words:IMPORT_BATCH_SENTENCES },
-  { deck:'HSK 4 Sentences', glyph:'话', about:'Longer, more natural sentences', sentences:true, words:IMPORT_BATCH_SENTENCES_2 },
 ];
 
 // The words in a starter deck that the user doesn't have yet.
