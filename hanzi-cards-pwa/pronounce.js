@@ -79,9 +79,9 @@ const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.
 
 export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   const card = { hanzi, pinyin }, syl = syllables(hanzi, pinyin);
-  const mono = "font-family:'JetBrains Mono',monospace;", serif = "font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif;";
-  const pill = `${mono} font-size:12px; padding:10px 16px; min-height:42px; border-radius:22px; cursor:pointer; background:none; border:1px solid ${t.rule}; color:${t.ink};`;
-  const dlg = el('dialog', `width:min(560px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 20px); overflow:auto; box-sizing:border-box; padding:20px; border:1px solid ${t.rule}; border-radius:18px; background:${t.card}; color:${t.ink}; font-family:'Source Serif 4',serif;`);
+  const mono = 'font-family:inherit; font-weight:700;', serif = "font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif;";
+  const pill = `${mono} font-size:13px; padding:10px 16px; min-height:42px; border-radius:22px; cursor:pointer; background:none; border:1px solid ${t.rule}; color:${t.ink};`;
+  const dlg = el('dialog', `width:min(560px, calc(100vw - 20px)); max-width:none; max-height:calc(100dvh - 20px); overflow:auto; box-sizing:border-box; padding:20px; border:1px solid ${t.rule}; border-radius:18px; background:${t.card}; color:${t.ink}; font-family:Nunito,system-ui,sans-serif;`);
   dlg.setAttribute('aria-label', `Say ${hanzi}`);
   const opener = document.activeElement;
   let closed = false, native = null, mine = null, result = null, picked = -1, rec = null, playUrl = '';
@@ -90,7 +90,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   // Header
   const head = el('div', 'display:flex; justify-content:space-between; align-items:flex-start; gap:12px;');
   const title = el('div', 'min-width:0;');
-  title.append(el('div', `${serif} font-weight:700; font-size:${hanzi.length > 6 ? 20 : 30}px; line-height:1.3;`, hanzi), el('div', `color:${t.seal}; font-style:italic; font-size:16px;`, pinyin), el('div', `color:${t.inkSoft}; font-size:14px;`, meaning));
+  title.append(el('div', `${serif} font-weight:700; font-size:${hanzi.length > 6 ? 20 : 30}px; line-height:1.3;`, hanzi), el('div', `color:${t.seal}; font-size:16px;`, pinyin), el('div', `color:${t.inkSoft}; font-size:14px;`, meaning));
   const x = el('button', `background:none; border:none; color:${t.inkSoft}; font-size:20px; width:42px; height:42px; margin:-8px -8px 0 0; cursor:pointer;`, '✕');
   x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = () => dlg.close();
   head.append(title, x);
@@ -99,7 +99,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
   const detail = el('div', `min-height:44px; font-size:14.5px; line-height:1.5; color:${t.ink}; margin:10px 0 14px;`); detail.setAttribute('role', 'status');
   const go = el('button', `${mono} display:block; width:100%; min-height:50px; border-radius:25px; border:1px solid ${t.seal}; background:${t.seal}; color:${t.card}; font-size:14px; cursor:pointer;`, 'Record');
   go.type = 'button';
-  const foot = el('div', `font-size:11.5px; line-height:1.5; color:${t.inkSoft}; margin-top:12px;`);
+  const foot = el('div', `font-size:13px; line-height:1.5; color:${t.inkSoft}; margin-top:12px;`);
   const sure = el('div', 'margin:0 0 16px;');
   dlg.append(head, chartBox, legend, detail, sure, go, foot);
   dlg.addEventListener('keydown', e => e.stopPropagation());   // keep the card shortcuts from firing underneath
@@ -149,8 +149,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
       g.append(svg('rect', { x: i * colW + 2, y: 2, width: colW - 4, height: H - 4, rx: 10, fill: picked === i ? t.jadeLight : 'transparent', stroke: picked === i ? t.jade : t.ruleLight }));
       const text = (str, y, size, fill, font, weight) => { const e = svg('text', { x: (i + 0.5) * colW, y, 'text-anchor': 'middle', 'font-size': size, fill, 'font-weight': weight || 400 }); e.style.fontFamily = font; e.textContent = str; g.append(e); };
       text(sy.hanzi, H - 40, 18, t.ink, "'Noto Serif SC','PingFang SC','Microsoft YaHei',serif", 700);
-      text(shown(i), H - 24, 12.5, t.seal, "'Source Serif 4',serif");
-      if(v) text(VERDICT[v].join(' '), H - 8, 11, v === 'match' ? t.jade : v === 'off' ? t.seal : t.inkSoft, "'JetBrains Mono',monospace", 600);
+      text(shown(i), H - 24, 12.5, t.seal, 'inherit');
+      if(v) text(VERDICT[v].join(' '), H - 8, 12.5, v === 'match' ? t.jade : v === 'off' ? t.seal : t.inkSoft, 'inherit', 600);
       const pick = () => choose(i);
       g.addEventListener('click', pick);
       g.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(); chartBox.querySelectorAll('g[role=button]')[i].focus(); } });
@@ -200,7 +200,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak }){
     sure.replaceChildren();
     const r = graded && result && i >= 0 && result.syllables[i];
     if(!r || !r.heard) return;
-    sure.append(el('div', `${mono} font-size:11px; color:${t.inkSoft}; margin-bottom:8px;`, `What it heard in your ${syl[i].hanzi}`));
+    sure.append(el('div', `${mono} font-size:13px; color:${t.inkSoft}; margin-bottom:8px;`, `What it heard in your ${syl[i].hanzi}`));
     r.chances.forEach((p, k) => {
       const goal = k + 1 === tones[i], pct = Math.round(p * 100);
       if(k === 4 && !goal && pct < 5) return;

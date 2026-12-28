@@ -4,7 +4,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,10 +17,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
+  html,body{margin:0;padding:0;font-family:Nunito,system-ui,sans-serif;}
   @keyframes stampIt{
     0%{ opacity:0; transform: translate(-50%,-50%) scale(2.8) rotate(-14deg); }
     35%{ opacity:0.95; transform: translate(-50%,-50%) scale(1) rotate(-14deg); }
@@ -37,27 +37,33 @@
   .filebtn:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
   .yinyang input:focus-visible + svg{ outline:2px solid currentColor; outline-offset:3px; }
   @media (prefers-reduced-motion: reduce){ .yinyang svg{ transition:none !important; } }
-  .app-nav{ overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-  .app-nav::-webkit-scrollbar{ display:none; }
-  .app-nav button{ flex-shrink:0; }
   .deck-pick:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
-  .app-header{ flex-wrap:wrap; }
-  .app-tools{ display:contents !important; }
-  .app-nav{ order:3; flex:1 0 100%; gap:4px !important; }
-  .app-nav button{ flex:1 1 auto; min-height:40px; padding:0 4px !important; letter-spacing:0 !important; }
+  button{ font-family:inherit; }
+  .page{ min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; max-width:640px; margin:0 auto; position:relative;
+    padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 92px); }
+  .subnav{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -18px 20px; padding:2px 18px; }
+  .subnav::-webkit-scrollbar{ display:none; }
+  .study{ flex:1; display:flex; flex-direction:column; width:100%; max-width:440px; margin:0 auto; position:relative; }
+  .study-card{ flex:1 1 auto; min-height:350px; max-height:620px; }
+  .say-row{ margin-top:auto; padding-top:14px; }
+  .keys{ display:none; }
+  @media (hover:hover) and (pointer:fine){ .keys{ display:block; } }
 </style>
 </helmet>
-<div style="min-height:100vh; overflow-x:hidden; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; -webkit-font-smoothing:antialiased; transition:background 0.25s ease, color 0.25s ease;">
-<div style="max-width:640px; margin:0 auto; padding:32px 20px 64px; position:relative;">
+<div style="min-height:100vh; overflow-x:hidden; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:Nunito,system-ui,sans-serif; -webkit-font-smoothing:antialiased; transition:background 0.25s ease, color 0.25s ease;">
+<div class="page">
 
-  <header class="app-header" style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid {{ theme.ruleLight }};">
-    <div style="display:flex; align-items:baseline; gap:10px;">
-      <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:900; font-size:30px; color:{{ theme.seal }}; line-height:1;">字</span>
-      <span style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:{{ theme.inkSoft }};">Hanzi Cards</span>
-    </div>
-    <div class="app-tools" style="display:flex; align-items:center; gap:14px; min-width:0;">
+  <header style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; margin-bottom:10px;">
+    <sc-if value="{{ showDeckSwitch }}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{ onToggleDeckMenu }}" aria-expanded="{{ deckMenuOpen }}" aria-label="{{ deckSwitchLabel }}" style="display:flex; align-items:center; gap:10px; min-width:0; min-height:44px; padding:0; border:none; background:none; color:{{ theme.ink }}; cursor:pointer; text-align:left;">
+        <span aria-hidden="true" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; flex-shrink:0; width:38px; height:38px; border-radius:11px; background:{{ theme.say }}; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:23px; line-height:1;">{{ learningGlyph }}</span>
+        <span style="min-width:0; font-size:21px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ learningDeck }}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M6 9 L12 15 L18 9"></path></svg>
+      </button>
+    </sc-if>
+    <sc-if value="{{ pageTitle }}" hint-placeholder-val="{{ false }}"><h1 style="margin:0; font-size:26px; line-height:1.2; font-weight:800;">{{ pageTitle }}</h1></sc-if>
       <label class="yinyang" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
-        <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="position:absolute; opacity:0; width:1px; height:1px;">
+        <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;">
         <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%; transform:rotate({{ yinYangTurn }}deg); transition:transform 0.5s ease;">
           <circle cx="20" cy="20" r="18.5" fill="#FFFFFF"></circle>
           <path d="M20 1.5 A18.5 18.5 0 0 1 20 38.5 A9.25 9.25 0 0 1 20 20 A9.25 9.25 0 0 0 20 1.5 Z" fill="#1A1A1A"></path>
@@ -66,16 +72,19 @@
           <circle cx="20" cy="20" r="18.5" fill="none" stroke="{{ yinYangRim }}" stroke-width="1.6"></circle>
         </svg>
       </label>
-      <nav class="app-nav" style="display:flex; gap:6px;">
-        <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="4">
-          <button onClick="{{ item.onClick }}" style-hover="border-color:{{ theme.seal }}; color:{{ theme.seal }};" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.07em; text-transform:uppercase; background:{{ item.bg }}; border:1px solid {{ item.border }}; color:{{ item.color }}; padding:8px 14px; border-radius:20px; cursor:pointer; transition:all 0.15s ease;">{{ item.label }}</button>
-        </sc-for>
-      </nav>
-    </div>
   </header>
 
+  <sc-if value="{{ showSubnav }}" hint-placeholder-val="{{ false }}">
+    <div class="subnav" role="group" aria-label="Decks and words">
+      <sc-for list="{{ subnavItems }}" as="item" hint-placeholder-count="4">
+        <button type="button" onClick="{{ item.onClick }}" aria-pressed="{{ item.pressed }}" style="flex:1 0 auto; min-height:44px; padding:0 10px; border:none; border-radius:13px; background:{{ item.bg }}; color:{{ item.color }}; font-size:14px; font-weight:800; white-space:nowrap; cursor:pointer;">{{ item.label }}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px;">
-    <div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:{{ theme.inkSoft }};">
+    <div style="display:flex; flex-wrap:wrap; gap:6px 16px;  font-size:13px; color:{{ theme.inkSoft }};">
       <sc-for list="{{ statsItems }}" as="s" hint-placeholder-count="3">
         <span><b style="color:{{ theme.ink }}; font-weight:700;">{{ s.value }}</b> {{ s.label }}</span>
       </sc-for>
@@ -86,129 +95,142 @@
         <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" opacity="0.35" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ startedOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
         <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ ringOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
       </svg>
-      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; color:{{ theme.jade }};">{{ ringPercent }}%</div>
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;  font-size:13px; font-weight:600; color:{{ theme.jade }};">{{ ringPercent }}%</div>
     </div>
   </div>
+  </sc-if>
 
+  <sc-if value="{{ showDeckFilter }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:24px;">
-    <label style="font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }};">Deck</label>
+    <label style=" font-size:13px; color:{{ theme.inkSoft }};">Deck</label>
     <!-- iPhones keep showing an old option label after it changes, so the visible text is drawn separately. -->
-    <div class="deck-pick" style="position:relative; flex:1; min-width:0; max-width:280px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px;">
+    <div class="deck-pick" style="position:relative; flex:1; min-width:0; max-width:280px; border:1px solid {{ theme.rule }}; border-radius:20px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14px;">
       <div aria-hidden="true" style="display:flex; align-items:center; gap:8px; padding:9px 14px; pointer-events:none;">
         <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ deckLabel }}</span>
         <svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 5 L5 2 L8 5 M2 9 L5 12 L8 9"></path></svg>
       </div>
-      <select aria-label="Deck" value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; border:none; font-size:16px; cursor:pointer; background:{{ theme.card }}; color:{{ theme.ink }};">
+      <select aria-label="Deck" value="{{ currentDeck }}" onChange="{{ onDeckChange }}" style="font-family:inherit; position:absolute; inset:0; width:100%; height:100%; opacity:0; border:none; font-size:16px; cursor:pointer; background:{{ theme.card }}; color:{{ theme.ink }};">
         <sc-for list="{{ deckOptions }}" as="d" hint-placeholder-count="2">
           <option value="{{ d.value }}">{{ d.label }}</option>
         </sc-for>
       </select>
     </div>
     <sc-if value="{{ canDeleteDeck }}" hint-placeholder-val="{{ false }}">
-      <button type="button" onClick="{{ onAskDeleteDeck }}" style="flex-shrink:0; white-space:nowrap; background:none; border:none; padding:8px 4px; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px; text-decoration:underline; text-underline-offset:3px; cursor:pointer;">Delete deck</button>
+      <button type="button" onClick="{{ onAskDeleteDeck }}" style="flex-shrink:0; white-space:nowrap; background:none; border:none; padding:8px 4px; color:{{ theme.seal }};  font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer;">Delete deck</button>
     </sc-if>
   </div>
+  </sc-if>
 
   <sc-if value="{{ deckConfirmOpen }}" hint-placeholder-val="{{ false }}">
     <div role="alertdialog" aria-label="Delete deck" style="margin:-8px 0 24px; padding:16px 18px; background:{{ theme.card }}; border:1px solid {{ theme.seal }}; border-radius:12px;">
       <div style="font-size:15px; font-weight:600; margin-bottom:4px;">{{ deckConfirmTitle }}</div>
       <div style="font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }}; margin-bottom:14px;">{{ deckConfirmText }}</div>
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button type="button" onClick="{{ onConfirmDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Delete deck</button>
-        <button type="button" onClick="{{ onCancelDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
+        <button type="button" onClick="{{ onConfirmDeleteDeck }}" style=" font-size:13px; padding:9px 16px; border-radius:20px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Delete deck</button>
+        <button type="button" onClick="{{ onCancelDeleteDeck }}" style=" font-size:13px; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
       </div>
     </div>
   </sc-if>
   <sc-if value="{{ deckUndoText }}" hint-placeholder-val="{{ false }}">
     <div role="status" style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-8px 0 24px; padding:10px 16px; background:{{ theme.jadeLight }}; border-radius:12px; font-size:13.5px;">
       <span>{{ deckUndoText }}</span>
-      <button type="button" onClick="{{ onUndoDeleteDeck }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }}; flex-shrink:0;">Undo</button>
+      <button type="button" onClick="{{ onUndoDeleteDeck }}" style=" font-size:13px; padding:9px 16px; border-radius:20px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }}; flex-shrink:0;">Undo</button>
     </div>
-  </sc-if>
-
-  <sc-if value="{{ showToday }}" hint-placeholder-val="{{ false }}">
-  <div style="max-width:440px; margin:-10px auto 22px;">
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-      <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:8px; min-height:44px; padding:0; background:none; border:none; cursor:pointer; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:15px; text-align:left;">
-        <span style="line-height:1.35;"><span style="display:block; font-size:13.5px; color:{{ theme.inkSoft }};">Learning deck: {{ learningDeck }}</span><b style="font-weight:600;">New today</b> {{ todayCount }}</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform:rotate({{ todayTurn }}deg); transition:transform 0.15s ease;"><path d="M2 4 L6 8 L10 4"></path></svg>
-      </button>
-      <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="flex-shrink:0; white-space:nowrap; min-height:44px; padding:0 16px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.seal }}; color:{{ theme.seal }}; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600;">{{ learnMoreLabel }}</button></sc-if>
-    </div>
-    <sc-if value="{{ canMakeLearning }}" hint-placeholder-val="{{ false }}">
-      <button type="button" onClick="{{ onMakeLearning }}" style="min-height:44px; padding:0; background:none; border:none; cursor:pointer; color:{{ theme.jade }}; font-family:'Source Serif 4',serif; font-size:14.5px; font-weight:600; text-decoration:underline; text-underline-offset:3px;">Make this my learning deck</button>
-    </sc-if>
-    <sc-if value="{{ todayOpen }}" hint-placeholder-val="{{ false }}">
-      <div style="margin-top:8px; padding:14px 16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:12px;">
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <sc-for list="{{ todayWords }}" as="w" hint-placeholder-count="0">
-            <span title="{{ w.title }}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:16px; border:1px {{ w.line }} {{ w.border }}; background:{{ w.bg }}; color:{{ w.color }}; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:17px; font-weight:700;">{{ w.hanzi }}<span style="font-size:13px;">{{ w.mark }}</span></span>
-          </sc-for>
-        </div>
-        <label style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; font-size:14px; font-weight:600;">Learning deck
-          <select value="{{ learningDeck }}" onChange="{{ onLearningDeckChange }}" style="flex:1; min-width:0; min-height:44px; padding:0 12px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:16px;">
-            <sc-for list="{{ learningDeckOptions }}" as="o" hint-placeholder-count="1"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
-          </select>
-        </label>
-        <p style="margin:12px 0 0; font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }};">{{ todayNote }}</p>
-      </div>
-    </sc-if>
-  </div>
   </sc-if>
 
   <sc-if value="{{ isReview }}" hint-placeholder-val="{{ true }}">
-  <section style="display:flex; flex-direction:column; align-items:center; min-height:480px; justify-content:center; position:relative;">
-    <sc-if value="{{ hasReviewCard }}" hint-placeholder-val="{{ true }}">
-    <div style="width:100%; max-width:440px;">
-      <div style="perspective:1600px; width:100%;">
-        <div class="flip-card" onClick="{{ onFlipCard }}" style="position:relative; width:100%; aspect-ratio:3/3.6; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:{{ reviewFlipTransition }}; cursor:pointer; transform:{{ reviewFlipTransform }};">
-          <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewFrontVisibility }}; border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}, 0 2px 10px -2px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-            <div style="position:absolute; top:16px; left:16px; height:36px; display:flex; align-items:center; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600; color:{{ reviewCard.tagColor }};">{{ reviewCard.tag }}</div>
-            <button onClick="{{ onSpeakReview }}" title="{{ reviewCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
-            <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ reviewCard.hanziFontSize }}; line-height:1.3; color:{{ theme.ink }}; letter-spacing:0.02em;">{{ reviewCard.hanzi }}</div>
-            <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:{{ theme.inkFaint }};">Tap to reveal</div>
+  <section class="study">
+    <sc-if value="{{ showToday }}" hint-placeholder-val="{{ false }}">
+    <div style="margin-bottom:12px;">
+      <div role="img" aria-label="{{ dashLabel }}" style="display:flex; gap:5px;">
+        <sc-for list="{{ dashes }}" as="p" hint-placeholder-count="10"><div style="flex:1; height:9px; border-radius:5px; background:{{ p.bg }}; transition:background 0.3s ease;"></div></sc-for>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; font-size:14px; font-weight:700;">
+        <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:5px; min-height:44px; padding:0; border:none; background:none; color:{{ theme.ink }}; font-size:14px; font-weight:700; cursor:pointer;">{{ todayCount }}<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate({{ todayTurn }}deg);"><path d="M2 4 L6 8 L10 4"></path></svg></button>
+        <span style="color:{{ theme.inkSoft }};">{{ reviewsText }}</span>
+        <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ theme.seal }}; font-size:14px; font-weight:800; cursor:pointer;">{{ learnMoreLabel }}</button></sc-if>
+      </div>
+      <sc-if value="{{ todayOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:14px 16px; background:{{ theme.card }}; border-radius:16px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <sc-for list="{{ todayWords }}" as="w" hint-placeholder-count="0">
+              <span title="{{ w.title }}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:10px; border:1px {{ w.line }} {{ w.border }}; background:{{ w.bg }}; color:{{ w.color }}; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:17px; font-weight:700;">{{ w.hanzi }}<span style="font-size:13px;">{{ w.mark }}</span></span>
+            </sc-for>
           </div>
-          <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}, 0 2px 10px -2px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-            <button onClick="{{ onSayReview }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px;">Say it</button>
-            <div style="position:absolute; top:16px; left:16px; height:36px; display:flex; align-items:center; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600; color:{{ reviewCard.tagColor }};">{{ reviewCard.tag }}</div>
-            <button onClick="{{ onSpeakReview }}" title="{{ reviewCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
-            <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ reviewCard.hanzi }}</div>
-            <svg width="64" height="10" viewBox="0 0 64 10" style="margin:8px 0 12px; opacity:0.6;"><path d="M2 6 Q 16 2, 32 5 T 62 4" fill="none" stroke="{{ theme.seal }}" stroke-width="2.4" stroke-linecap="round"></path></svg>
-            <div style="font-size:24px; color:{{ theme.seal }}; font-style:italic; margin-bottom:8px;">{{ reviewCard.pinyin }}</div>
-            <div style="font-size:19px; color:{{ theme.ink }}; max-width:300px;">{{ reviewCard.meaning }}</div>
-            <sc-if value="{{ reviewCard.hasLiteral }}" hint-placeholder-val="{{ false }}">
-              <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }}; margin-top:10px; max-width:300px; font-style:italic;">{{ reviewCard.literal }}</div>
-            </sc-if>
+          <p style="margin:12px 0 0; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }};">{{ todayNote }}</p>
+        </div>
+      </sc-if>
+      <sc-if value="{{ onlyDeck }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:4px; padding:4px 14px; background:{{ theme.chip }}; border-radius:13px; font-size:14px; font-weight:700;">
+          <span style="min-width:0;">Studying only {{ onlyDeck }}</span>
+          <button type="button" onClick="{{ onStudyAll }}" style="flex-shrink:0; min-height:44px; padding:0; border:none; background:none; color:{{ theme.seal }}; font-size:14px; font-weight:800; cursor:pointer;">Study all decks</button>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+    <sc-if value="{{ hasReviewCard }}" hint-placeholder-val="{{ true }}">
+      <div class="study-card" style="display:flex; perspective:1600px;">
+        <div class="flip-card" onClick="{{ onFlipCard }}" style="position:relative; flex:1; display:grid; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:{{ reviewFlipTransition }}; cursor:pointer; transform:{{ reviewFlipTransform }};">
+          <div style="grid-area:1/1; min-width:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewFrontVisibility }}; border-radius:20px; background:{{ theme.card }}; display:flex; flex-direction:column; align-items:center; padding:18px; text-align:center;">
+            <span style="min-height:29px; padding:5px 13px; border-radius:9px; background:{{ reviewCard.tagBg }}; color:{{ reviewCard.tagColor }}; font-size:14px; line-height:19px; font-weight:700;">{{ reviewCard.tag }}</span>
+            <div lang="zh-CN" style="margin:auto; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ reviewCard.hanziFontSize }}; line-height:1.25; padding-bottom:29px;">{{ reviewCard.hanzi }}</div>
+          </div>
+          <div style="grid-area:1/1; min-width:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewBackVisibility }}; transform:rotateY(180deg); border-radius:20px; background:{{ theme.card }}; display:flex; flex-direction:column; align-items:center; padding:18px; text-align:center;">
+            <span style="min-height:29px; padding:5px 13px; border-radius:9px; background:{{ reviewCard.tagBg }}; color:{{ reviewCard.tagColor }}; font-size:14px; line-height:19px; font-weight:700;">{{ reviewCard.tag }}</span>
+            <div style="margin:auto; padding:10px 0 0; max-width:100%;">
+              <sc-if value="{{ reviewCard.split }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex; justify-content:center; gap:{{ reviewCard.gap }}px;">
+                  <sc-for list="{{ reviewCard.chars }}" as="c" hint-placeholder-count="2">
+                    <div style="flex:0 1 {{ reviewCard.col }}px; min-width:0; display:flex; flex-direction:column; align-items:center;">
+                      <span lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ reviewCard.charSize }}; line-height:1.2;">{{ c.h }}</span>
+                      <span style="margin-top:4px; font-size:{{ reviewCard.pinyinSize }}; font-weight:700; color:{{ theme.seal }}; white-space:nowrap;">{{ c.p }}</span>
+                      <sc-if value="{{ c.m }}" hint-placeholder-val="{{ false }}"><span style="margin-top:7px; padding:4px 9px; border-radius:8px; background:{{ theme.chip }}; color:{{ theme.inkSoft }}; font-size:14px; line-height:1.25; font-weight:700;">{{ c.m }}</span></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ reviewCard.whole }}" hint-placeholder-val="{{ false }}">
+                <div lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ reviewCard.wholeSize }}; line-height:1.25;">{{ reviewCard.hanzi }}</div>
+                <div style="margin-top:6px; font-size:21px; line-height:1.35; font-weight:700; color:{{ theme.seal }};">{{ reviewCard.pinyin }}</div>
+              </sc-if>
+              <div style="margin-top:20px; font-size:{{ reviewCard.meaningSize }}; line-height:1.25; font-weight:800;">{{ reviewCard.meaning }}</div>
+              <sc-if value="{{ reviewCard.literalLine }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px; font-size:15px; line-height:1.4; font-weight:600; color:{{ theme.inkSoft }};">{{ reviewCard.literalLine }}</div></sc-if>
+            </div>
+            <div class="say-row" style="align-self:stretch; display:flex; gap:10px;">
+              <button type="button" onClick="{{ onSayReview }}" title="Say it and compare your tones" style="flex:1; min-height:56px; display:flex; align-items:center; justify-content:center; gap:10px; border:none; border-radius:16px; background:{{ theme.say }}; color:#FFFFFF; font-size:19px; font-weight:800; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 3 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 9 11 V6 A3 3 0 0 1 12 3 Z M5 11 A7 7 0 0 0 19 11 M12 18 V21"></path></svg>Say it</button>
+              <button type="button" onClick="{{ onSpeakReview }}" aria-label="{{ reviewCard.speakTitle }}" title="{{ reviewCard.speakTitle }}" style="width:58px; min-height:56px; display:flex; align-items:center; justify-content:center; padding:0; border:none; border-radius:16px; background:#FFD071; color:#3A2420; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M4 9 V15 H8 L13 19 V5 L8 9 Z M16.5 9 A4 4 0 0 1 16.5 15"></path></svg></button>
+            </div>
           </div>
         </div>
       </div>
-      <sc-if value="{{ isFlipped }}" hint-placeholder-val="{{ false }}">
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; margin-top:28px;">
-          <sc-for list="{{ rateOptions }}" as="r" hint-placeholder-count="4">
-            <button onClick="{{ r.onClick }}" style-hover="transform:translateY(-2px);" style="font-family:'JetBrains Mono',monospace; padding:14px 6px; border-radius:12px; border:1px solid {{ r.border }}; background:{{ r.bg }}; cursor:pointer; text-align:center; transition:transform 0.12s ease;">
-              <span style="display:block; font-size:11.5px; letter-spacing:0.05em; text-transform:uppercase; font-weight:700; color:{{ r.color }};">{{ r.label }}</span>
-              <span style="display:block; font-size:10px; color:{{ theme.inkFaint }}; margin-top:3px;">{{ r.interval }}</span>
-            </button>
-          </sc-for>
-        </div>
-        <sc-if value="{{ showRateTip }}" hint-placeholder-val="{{ false }}">
-          <p style="margin:14px 0 0; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }}; text-align:center;">Didn't remember it? Press Again, even if it felt close.</p>
+      <div style="margin-top:12px;">
+        <sc-if value="{{ notFlipped }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ onFlipCard }}" style="width:100%; min-height:56px; border:none; border-radius:14px; background:{{ theme.card }}; color:{{ theme.ink }}; font-size:17px; font-weight:800; cursor:pointer;">Show answer</button></sc-if>
+        <sc-if value="{{ isFlipped }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; gap:8px;">
+            <sc-for list="{{ rateOptions }}" as="r" hint-placeholder-count="4">
+              <button type="button" onClick="{{ r.onClick }}" style="flex:1; min-width:0; min-height:56px; padding:0; border:none; border-radius:14px; background:{{ theme.card }}; color:{{ theme.ink }}; cursor:pointer;">
+                <span style="display:block; font-size:16px; line-height:1.25; font-weight:800;">{{ r.label }}</span>
+                <span style="display:block; font-size:13px; line-height:1.25; font-weight:600; color:{{ theme.inkSoft }};">{{ r.interval }}</span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ showRateTip }}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0; font-size:14px; line-height:1.45; font-weight:600; color:{{ theme.inkSoft }}; text-align:center;">Didn't remember it? Press Again, even if it felt close.</p></sc-if>
         </sc-if>
-      </sc-if>
-      <div style="margin-top:18px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:{{ theme.inkFaint }}; letter-spacing:0.06em; text-align:center;">space to flip · 1–4 to rate · ♪ to hear it · {{ queueLeftText }}</div>
-    </div>
+        <p class="keys" style="margin:12px 0 0; font-size:13px; font-weight:600; color:{{ theme.inkSoft }}; text-align:center;">Space to flip, 1 to 4 to answer</p>
+      </div>
     </sc-if>
     <sc-if value="{{ noReviewCard }}" hint-placeholder-val="{{ false }}">
-      <div style="text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
+      <div style="margin:auto; padding:24px 0; text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
         <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">休</span>
-        <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">{{ emptyTitle }}</h2>
+        <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">{{ emptyTitle }}</h2>
         <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ emptyText }}</p>
         <sc-if value="{{ noCardsAtAll }}" hint-placeholder-val="{{ false }}">
-          <button type="button" onClick="{{ onAddFirstCard }}" style="margin-top:18px; min-height:44px; padding:0 22px; border-radius:22px; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }}; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer;">Add a card</button>
-          <button type="button" onClick="{{ onOpenStarters }}" style="margin:10px 0 0 8px; font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">See starter decks</button>
+          <button type="button" onClick="{{ onAddFirstCard }}" style="margin-top:18px; min-height:44px; padding:0 22px; border-radius:22px; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }};  font-size:13px; cursor:pointer;">Add a card</button>
+          <button type="button" onClick="{{ onOpenStarters }}" style="margin:10px 0 0 8px;  font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">See starter decks</button>
         </sc-if>
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;">
-          <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
+          <sc-if value="{{ canMakeLearning }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onMakeLearning }}" style="min-height:52px; padding:0 22px; border:none; border-radius:16px; background:{{ theme.say }}; color:#FFFFFF; font-size:17px; font-weight:800; cursor:pointer;">Learn this deck</button></sc-if>
+          <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
         </div>
       </div>
     </sc-if>
@@ -227,7 +249,7 @@
 
   <sc-if value="{{ isLearn }}" hint-placeholder-val="{{ false }}">
   <section>
-    <input type="text" value="{{ learnSearchTerm }}" onChange="{{ onLearnSearchChange }}" placeholder="Search hanzi, pinyin, or meaning…" style="width:100%; margin-bottom:22px; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
+    <input type="text" value="{{ learnSearchTerm }}" onChange="{{ onLearnSearchChange }}" placeholder="Search hanzi, pinyin, or meaning…" style="font-family:inherit; width:100%; margin-bottom:22px; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14.5px;">
     <div style="display:flex; flex-direction:column; align-items:center; min-height:480px; justify-content:center;">
       <sc-if value="{{ hasLearnCard }}" hint-placeholder-val="{{ true }}">
       <div style="width:100%; max-width:440px;">
@@ -236,16 +258,16 @@
             <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnFrontVisibility }}; border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
             <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
               <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.hanziFontSize }}; line-height:1.3; color:{{ theme.ink }};">{{ learnCard.hanzi }}</div>
-              <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:{{ theme.inkFaint }};">Tap to reveal</div>
+              <div style="margin-top:22px;  font-size:13px; color:{{ theme.inkFaint }};">Tap to reveal</div>
             </div>
             <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-              <button onClick="{{ onSayLearn }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px;">Say it</button>
+              <button onClick="{{ onSayLearn }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }};  font-size:13px;">Say it</button>
             <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
               <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ learnCard.hanzi }}</div>
-              <div style="font-size:24px; color:{{ theme.seal }}; font-style:italic; margin-bottom:8px;">{{ learnCard.pinyin }}</div>
+              <div style="font-size:24px; color:{{ theme.seal }}; margin-bottom:8px;">{{ learnCard.pinyin }}</div>
               <div style="font-size:19px; color:{{ theme.ink }}; max-width:300px;">{{ learnCard.meaning }}</div>
               <sc-if value="{{ learnCard.hasLiteral }}" hint-placeholder-val="{{ false }}">
-                <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }}; margin-top:10px; max-width:300px; font-style:italic;">{{ learnCard.literal }}</div>
+                <div style=" font-size:13px; color:{{ theme.inkFaint }}; margin-top:10px; max-width:300px;">{{ learnCard.literal }}</div>
               </sc-if>
             </div>
           </div>
@@ -255,14 +277,14 @@
           <button onClick="{{ onToggleLearnMark }}" title="{{ learnMarkTitle }}" style="background:{{ learnMarkBg }}; border:2px solid {{ learnMarkBorder }}; border-radius:50%; width:58px; height:58px; cursor:pointer; color:{{ learnMarkColor }}; font-size:22px;">✓</button>
           <button onClick="{{ onLearnNext }}" disabled="{{ learnNextDisabled }}" style="background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:50%; width:46px; height:46px; cursor:pointer; color:{{ theme.inkSoft }}; font-size:18px;">→</button>
         </div>
-        <div style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }}; letter-spacing:0.06em; text-align:center;">{{ learnPositionText }}</div>
-        <div style="margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:{{ theme.inkFaint }}; letter-spacing:0.06em; text-align:center;">space to flip · ← → to move · ♪ to hear it</div>
+        <div style="margin-top:14px;  font-size:13px; color:{{ theme.inkFaint }}; text-align:center;">{{ learnPositionText }}</div>
+        <div style="margin-top:6px;  font-size:13px; color:{{ theme.inkFaint }}; text-align:center;">space to flip · ← → to move · ♪ to hear it</div>
       </div>
       </sc-if>
       <sc-if value="{{ noLearnCard }}" hint-placeholder-val="{{ false }}">
         <div style="text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
           <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">{{ learnEmptyGlyph }}</span>
-          <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">{{ learnEmptyTitle }}</h2>
+          <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">{{ learnEmptyTitle }}</h2>
           <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ learnEmptyText }}</p>
         </div>
       </sc-if>
@@ -273,8 +295,8 @@
   <sc-if value="{{ isBrowse }}" hint-placeholder-val="{{ false }}">
   <section>
     <div style="display:flex; gap:10px; margin-bottom:18px;">
-      <input type="text" value="{{ searchTerm }}" onChange="{{ onSearchChange }}" placeholder="Search hanzi, pinyin, or meaning…" style="flex:1; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
-      <select value="{{ includeFilter }}" onChange="{{ onIncludeFilterChange }}" style="padding:11px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14px; cursor:pointer; flex-shrink:0;">
+      <input type="text" value="{{ searchTerm }}" onChange="{{ onSearchChange }}" placeholder="Search hanzi, pinyin, or meaning…" style="font-family:inherit; flex:1; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14.5px;">
+      <select value="{{ includeFilter }}" onChange="{{ onIncludeFilterChange }}" style="font-family:inherit; padding:11px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14px; cursor:pointer; flex-shrink:0;">
         <option value="all">All cards</option>
         <option value="included">In review</option>
         <option value="excluded">Excluded</option>
@@ -283,7 +305,7 @@
     <sc-if value="{{ browseEmpty }}" hint-placeholder-val="{{ false }}">
       <div style="text-align:center; margin:40px auto; color:{{ theme.inkSoft }};">
         <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">空</span>
-        <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">No cards found</h2>
+        <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">No cards found</h2>
         <p style="font-size:14.5px; margin:0;">Try a different search, or add a new card.</p>
       </div>
     </sc-if>
@@ -292,35 +314,35 @@
         <sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}">
           <div style="position:relative; display:flex; flex-direction:column; gap:10px; background:{{ theme.card }}; border:1px solid {{ theme.seal }}; border-radius:12px; padding:16px;">
             <div style="display:flex; gap:10px;">
-              <input type="text" value="{{ c.draft.hanzi }}" onChange="{{ c.onHanziChange }}" maxlength="12" style="width:78px; flex-shrink:0; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:20px; text-align:center; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};">
-              <input type="text" value="{{ c.draft.pinyin }}" onChange="{{ c.onPinyinChange }}" placeholder="pinyin" style="flex:1; min-width:0; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
-              <input type="text" value="{{ c.draft.meaning }}" onChange="{{ c.onMeaningChange }}" placeholder="meaning" style="flex:1; min-width:0; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
+              <input type="text" value="{{ c.draft.hanzi }}" onChange="{{ c.onHanziChange }}" maxlength="12" style="font-family:inherit; width:78px; flex-shrink:0; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:20px; text-align:center; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+              <input type="text" value="{{ c.draft.pinyin }}" onChange="{{ c.onPinyinChange }}" placeholder="pinyin" style="font-family:inherit; flex:1; min-width:0; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:14.5px;">
+              <input type="text" value="{{ c.draft.meaning }}" onChange="{{ c.onMeaningChange }}" placeholder="meaning" style="font-family:inherit; flex:1; min-width:0; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:14.5px;">
             </div>
-            <input type="text" value="{{ c.draft.literal }}" onChange="{{ c.onLiteralChange }}" placeholder="literal meaning (optional)" style="padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
-            <input type="text" value="{{ c.draft.deck }}" onChange="{{ c.onDeckChange }}" list="deckListOptions" placeholder="deck" style="padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
+            <input type="text" value="{{ c.draft.literal }}" onChange="{{ c.onLiteralChange }}" placeholder="literal meaning (optional)" style="font-family:inherit; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:14.5px;">
+            <input type="text" value="{{ c.draft.deck }}" onChange="{{ c.onDeckChange }}" list="deckListOptions" placeholder="deck" style="font-family:inherit; padding:8px 10px; border:1px solid {{ theme.rule }}; border-radius:8px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:14.5px;">
             <div style="display:flex; justify-content:flex-end; gap:8px;">
-              <button onClick="{{ c.onCancel }}" style="font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; padding:8px 16px; border-radius:8px; cursor:pointer; border:1px solid {{ theme.rule }}; background:{{ theme.card }}; color:{{ theme.inkSoft }};">Cancel</button>
-              <button onClick="{{ c.onSave }}" style="font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; padding:8px 16px; border-radius:8px; cursor:pointer; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }};">Save</button>
+              <button onClick="{{ c.onCancel }}" style=" font-size:13px; padding:8px 16px; border-radius:8px; cursor:pointer; border:1px solid {{ theme.rule }}; background:{{ theme.card }}; color:{{ theme.inkSoft }};">Cancel</button>
+              <button onClick="{{ c.onSave }}" style=" font-size:13px; padding:8px 16px; border-radius:8px; cursor:pointer; border:1px solid {{ theme.seal }}; background:{{ theme.seal }}; color:{{ theme.card }};">Save</button>
             </div>
           </div>
         </sc-if>
         <sc-if value="{{ c.notEditing }}" hint-placeholder-val="{{ true }}">
           <div style="position:relative; background:{{ c.rowBg }}; border:1px solid {{ theme.ruleLight }}; border-radius:12px; opacity:{{ c.rowOpacity }}; overflow-x:auto; -webkit-overflow-scrolling:touch;">
           <div style="display:flex; align-items:center; gap:16px; padding:14px 18px; min-width:max-content;">
-            <button onClick="{{ c.onSay }}" title="Say it and compare your tones" style="background:none; border:1px solid {{ theme.rule }}; border-radius:15px; height:30px; padding:0 10px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:10px; white-space:nowrap; flex-shrink:0;">Say it</button>
-            <button onClick="{{ c.onSpeak }}" title="{{ c.speakTitle }}" style="background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:12px; flex-shrink:0;">♪</button>
-            <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:30px; width:56px; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ c.hanzi }}</div>
+            <button onClick="{{ c.onSay }}" title="Say it and compare your tones" style="background:none; border:1px solid {{ theme.rule }}; border-radius:15px; height:30px; padding:0 10px; cursor:pointer; color:{{ theme.seal }};  font-size:13px; white-space:nowrap; flex-shrink:0;">Say it</button>
+            <button onClick="{{ c.onSpeak }}" title="{{ c.speakTitle }}" style="background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:13px; flex-shrink:0;">♪</button>
+            <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:30px; min-width:64px; white-space:nowrap; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ c.hanzi }}</div>
             <div style="flex:1; min-width:0;">
-              <div style="color:{{ theme.seal }}; font-style:italic; font-size:14px;">{{ c.pinyin }}</div>
+              <div style="color:{{ theme.seal }}; font-size:14px;">{{ c.pinyin }}</div>
               <div style="font-size:14px; color:{{ theme.inkSoft }};">{{ c.meaning }}</div>
               <sc-if value="{{ c.hasLiteral }}" hint-placeholder-val="{{ false }}">
-                <div style="font-family:'JetBrains Mono',monospace; font-size:10.5px; color:{{ theme.inkFaint }}; margin-top:2px;">{{ c.literal }}</div>
+                <div style=" font-size:13px; color:{{ theme.inkFaint }}; margin-top:2px;">{{ c.literal }}</div>
               </sc-if>
             </div>
-            <span style="font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:0.05em; text-transform:uppercase; color:{{ theme.jade }}; background:{{ theme.jadeLight }}; border:1px solid {{ theme.jade }}; border-radius:6px; padding:3px 8px; white-space:nowrap;">{{ c.deck }}</span>
-            <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:{{ theme.inkFaint }}; text-transform:uppercase; letter-spacing:0.06em; white-space:nowrap;">{{ c.dueLabel }}</div>
+            <span style=" font-size:13px; color:{{ theme.jade }}; background:{{ theme.jadeLight }}; border:1px solid {{ theme.jade }}; border-radius:6px; padding:3px 8px; white-space:nowrap;">{{ c.deck }}</span>
+            <div style=" font-size:13px; color:{{ theme.inkFaint }}; white-space:nowrap;">{{ c.dueLabel }}</div>
             <label style="display:flex; align-items:center; cursor:pointer; flex-shrink:0;" title="Include in review queue">
-              <input type="checkbox" checked="{{ c.included }}" onChange="{{ c.onToggleInclude }}" style="position:absolute; opacity:0; width:1px; height:1px;">
+              <input type="checkbox" checked="{{ c.included }}" onChange="{{ c.onToggleInclude }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;">
               <span style="display:block; width:34px; height:19px; border-radius:10px; background:{{ c.toggleBg }}; border:1px solid {{ c.toggleBorder }}; position:relative;">
                 <span style="position:absolute; top:1px; left:{{ c.toggleThumbLeft }}px; width:15px; height:15px; border-radius:50%; background:{{ theme.card }}; box-shadow:0 1px 3px {{ theme.shadow }};"></span>
               </span>
@@ -346,15 +368,15 @@
   <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
   <section>
     <div style="position:relative; margin-bottom:22px;">
-      <input type="text" value="{{ statsSearchTerm }}" onChange="{{ onStatsSearchChange }}" placeholder="Search any card by hanzi, pinyin, or meaning…" style="width:100%; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:14.5px;">
+      <input type="text" value="{{ statsSearchTerm }}" onChange="{{ onStatsSearchChange }}" placeholder="Search any card by hanzi, pinyin, or meaning…" style="font-family:inherit; width:100%; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14.5px;">
       <sc-if value="{{ statsSuggestVisible }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute; top:100%; left:0; right:0; margin-top:4px; background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:10px; box-shadow:0 12px 28px -8px {{ theme.shadow }}; max-height:260px; overflow-y:auto; z-index:20;">
           <sc-for list="{{ statsSuggestItems }}" as="sug" hint-placeholder-count="0">
             <div onClick="{{ sug.onClick }}" style="display:flex; align-items:center; gap:12px; padding:10px 14px; cursor:pointer; border-bottom:1px solid {{ theme.ruleLight }};">
               <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:20px; width:36px; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ sug.hanzi }}</div>
               <div style="flex:1; min-width:0;">
-                <div style="color:{{ theme.seal }}; font-style:italic; font-size:13px;">{{ sug.pinyin }}</div>
-                <div style="font-size:12.5px; color:{{ theme.inkSoft }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sug.meaning }}</div>
+                <div style="color:{{ theme.seal }}; font-size:13px;">{{ sug.pinyin }}</div>
+                <div style="font-size:13px; color:{{ theme.inkSoft }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sug.meaning }}</div>
               </div>
             </div>
           </sc-for>
@@ -364,7 +386,7 @@
     <sc-if value="{{ noStatsCard }}" hint-placeholder-val="{{ true }}">
       <div style="text-align:center; margin:60px auto; color:{{ theme.inkSoft }}; max-width:340px;">
         <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">率</span>
-        <h2 style="font-family:'Source Serif 4',serif; font-weight:600; margin:0 0 8px; color:{{ theme.ink }};">Card accuracy</h2>
+        <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">Card accuracy</h2>
         <p style="font-size:14.5px; line-height:1.6; margin:0;">Search for a card above to see how often you've gotten it right over time.</p>
       </div>
     </sc-if>
@@ -373,7 +395,7 @@
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:20px;">
           <div>
             <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:44px; color:{{ theme.ink }}; line-height:1;">{{ statsDetail.hanzi }}</div>
-            <div style="color:{{ theme.seal }}; font-style:italic; font-size:16px; margin-top:8px;">{{ statsDetail.pinyin }}</div>
+            <div style="color:{{ theme.seal }}; font-size:16px; margin-top:8px;">{{ statsDetail.pinyin }}</div>
             <div style="font-size:14.5px; color:{{ theme.inkSoft }};">{{ statsDetail.meaning }}</div>
           </div>
           <button onClick="{{ onClearStatsCard }}" title="Search another card" style="background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:32px; height:32px; cursor:pointer; color:{{ theme.inkFaint }}; font-size:15px; flex-shrink:0;">✕</button>
@@ -385,47 +407,47 @@
                 <circle cx="36" cy="36" r="30" fill="none" stroke="{{ theme.ruleLight }}" stroke-width="7"></circle>
                 <circle cx="36" cy="36" r="30" fill="none" stroke="{{ theme.jade }}" stroke-width="7" stroke-linecap="round" stroke-dasharray="{{ statsDetail.ringCircumference }}" stroke-dashoffset="{{ statsDetail.ringOffset }}" transform="rotate(-90 36 36)"></circle>
               </svg>
-              <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:700; color:{{ theme.jade }};">{{ statsDetail.accuracy }}%</div>
+              <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;  font-size:15px; font-weight:700; color:{{ theme.jade }};">{{ statsDetail.accuracy }}%</div>
             </div>
             <div>
-              <div style="font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:{{ theme.inkSoft }};">Accuracy over time</div>
+              <div style=" font-size:13px; color:{{ theme.inkSoft }};">Accuracy over time</div>
               <div style="font-size:13px; color:{{ theme.inkFaint }}; margin-top:4px;">{{ statsDetail.total }} total reviews</div>
             </div>
           </div>
           <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
             <sc-for list="{{ statsDetail.breakdown }}" as="b" hint-placeholder-count="4">
               <div style="display:flex; align-items:center; gap:12px;">
-                <span style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; color:{{ theme.inkSoft }}; width:52px; flex-shrink:0;">{{ b.label }}</span>
+                <span style=" font-size:13px; color:{{ theme.inkSoft }}; width:52px; flex-shrink:0;">{{ b.label }}</span>
                 <div style="flex:1; height:10px; border-radius:5px; background:{{ theme.ruleLight }}; overflow:hidden;">
                   <div style="height:100%; width:{{ b.pct }}%; background:{{ b.color }}; border-radius:5px;"></div>
                 </div>
-                <span style="font-family:'JetBrains Mono',monospace; font-size:11.5px; color:{{ theme.inkFaint }}; width:60px; text-align:right; flex-shrink:0;">{{ b.count }} ({{ b.pct }}%)</span>
+                <span style=" font-size:13px; color:{{ theme.inkFaint }}; width:60px; text-align:right; flex-shrink:0;">{{ b.count }} ({{ b.pct }}%)</span>
               </div>
             </sc-for>
           </div>
           <sc-if value="{{ statsDetail.hasRecent }}" hint-placeholder-val="{{ false }}">
             <div>
-              <div style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:8px;">Recent reviews (newest first)</div>
+              <div style=" font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:8px;">Recent reviews (newest first)</div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <sc-for list="{{ statsDetail.recent }}" as="r" hint-placeholder-count="8">
-                  <div title="{{ r.title }}" style="width:26px; height:26px; border-radius:6px; background:{{ r.color }}; color:{{ theme.card }}; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700;">{{ r.label }}</div>
+                  <div title="{{ r.title }}" style="width:26px; height:26px; border-radius:6px; background:{{ r.color }}; color:{{ theme.card }}; display:flex; align-items:center; justify-content:center;  font-size:13px; font-weight:700;">{{ r.label }}</div>
                 </sc-for>
               </div>
             </div>
           </sc-if>
         </sc-if>
         <sc-if value="{{ statsDetail.noReviews }}" hint-placeholder-val="{{ false }}">
-          <p style="color:{{ theme.inkSoft }}; font-size:14px; margin:0; text-align:center; padding:20px 0;">No reviews yet for this card — accuracy will show up here once you rate it in Review.</p>
+          <p style="color:{{ theme.inkSoft }}; font-size:14px; margin:0; text-align:center; padding:20px 0;">No reviews yet for this card — accuracy will show up here once you answer it in Study.</p>
         </sc-if>
       </div>
     </sc-if>
     <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:22px 24px; max-width:480px; margin:36px auto 0;">
-      <h2 style="font-family:'Source Serif 4',serif; font-weight:600; font-size:19px; margin:0 0 6px; color:{{ theme.ink }};">Backup</h2>
+      <h2 style=" font-weight:800; font-size:19px; margin:0 0 6px; color:{{ theme.ink }};">Backup</h2>
       <p style="font-size:14px; line-height:1.55; margin:0 0 16px; color:{{ theme.inkSoft }};">Your cards and progress are only in this browser. Save a copy to keep them safe or move them to another device.</p>
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button type="button" onClick="{{ onSaveBackup }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Save backup</button>
-        <label class="filebtn" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; position:relative; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">
-          <input type="file" accept=".json,application/json" onChange="{{ onPickBackup }}" style="position:absolute; opacity:0; width:1px; height:1px;"><span>Restore backup</span>
+        <button type="button" onClick="{{ onSaveBackup }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Save backup</button>
+        <label class="filebtn" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; position:relative; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">
+          <input type="file" accept=".json,application/json" onChange="{{ onPickBackup }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;"><span>Restore backup</span>
         </label>
       </div>
       <sc-if value="{{ restoreAsk }}" hint-placeholder-val="{{ false }}">
@@ -433,8 +455,8 @@
           <div style="font-size:15px; font-weight:600; margin-bottom:4px;">Replace your cards?</div>
           <div style="font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }}; margin-bottom:12px;">{{ restoreAskText }}</div>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
-            <button type="button" onClick="{{ onConfirmRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Replace</button>
-            <button type="button" onClick="{{ onCancelRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
+            <button type="button" onClick="{{ onConfirmRestore }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Replace</button>
+            <button type="button" onClick="{{ onCancelRestore }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Cancel</button>
           </div>
         </div>
       </sc-if>
@@ -442,33 +464,33 @@
         <sc-if value="{{ backupMsg }}" hint-placeholder-val="{{ false }}"><div style="margin-top:14px;">{{ backupMsg }}</div></sc-if>
       </div>
       <sc-if value="{{ canUndoRestore }}" hint-placeholder-val="{{ false }}">
-        <button type="button" onClick="{{ onUndoRestore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-top:10px; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Undo restore</button>
+        <button type="button" onClick="{{ onUndoRestore }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-top:10px; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Undo restore</button>
       </sc-if>
-      <div style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.inkFaint }};">{{ lastBackupText }}</div>
+      <div style="margin-top:14px;  font-size:13px; color:{{ theme.inkFaint }};">{{ lastBackupText }}</div>
     </div>
     <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:24px; max-width:480px; margin:20px auto 0;">
-      <h2 style="margin:0 0 6px; font-weight:600; font-size:18px;">Review timing</h2>
+      <h2 style="margin:0 0 6px; font-weight:800; font-size:18px;">Review timing</h2>
       <p style="color:{{ theme.inkSoft }}; font-size:14px; line-height:1.55; margin:0 0 14px;">Each time you remember a word, it waits longer before coming back. A word counts as learned once that gap reaches 21 days.</p>
       <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px;">New words a day from your learning deck
-        <select value="{{ newPerDay }}" onChange="{{ onNewPerDayChange }}" style="min-height:44px; padding:0 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:16px; cursor:pointer;">
+        <select value="{{ newPerDay }}" onChange="{{ onNewPerDayChange }}" style="font-family:inherit; min-height:44px; padding:0 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:16px; cursor:pointer;">
           <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="none">No limit</option>
         </select>
       </label>
-      <p style="color:{{ theme.inkSoft }}; font-size:12.5px; line-height:1.5; margin:14px 0 0;">Timing is based on SM-2 by Piotr Woźniak (SuperMemo).</p>
+      <p style="color:{{ theme.inkSoft }}; font-size:13px; line-height:1.5; margin:14px 0 0;">Timing is based on SM-2 by Piotr Woźniak (SuperMemo).</p>
     </div>
-    <div style="text-align:center; font-size:12px; color:{{ theme.inkSoft }}; margin:24px 0 0;">Hanzi Cards · Made by Yoel · © 2026</div>
+    <div style="text-align:center; font-size:13px; color:{{ theme.inkSoft }}; margin:24px 0 0;">Hanzi Cards · Made by Yoel · © 2026</div>
   </section>
   </sc-if>
 
   <sc-if value="{{ isDecks }}" hint-placeholder-val="{{ false }}">
   <section>
-    <h2 style="margin:0 0 6px; font-weight:600; font-size:26px;">Starter decks</h2>
+    <h2 style="margin:0 0 6px; font-weight:800; font-size:26px;">Starter decks</h2>
     <p style="color:{{ theme.inkSoft }}; font-size:15px; line-height:1.55; margin:0 0 20px;">Add a ready-made deck, then make it your learning deck to get new words from it each day. You can delete it whenever you like.</p>
     <div role="status">
       <sc-if value="{{ starterMsg }}" hint-placeholder-val="{{ false }}"><div style="margin:0 0 20px; padding:12px 16px; background:{{ theme.jadeLight }}; border-radius:12px; font-size:14px; line-height:1.5;">{{ starterMsg }}</div></sc-if>
     </div>
     <sc-for list="{{ starterGroups }}" as="g" hint-placeholder-count="2">
-      <h3 style="margin:0 0 12px; font-weight:600; font-size:17px;">{{ g.title }}</h3>
+      <h3 style="margin:0 0 12px; font-weight:800; font-size:17px;">{{ g.title }}</h3>
       <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:32px;">
         <sc-for list="{{ g.decks }}" as="s" hint-placeholder-count="4">
           <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:16px 18px;">
@@ -481,12 +503,12 @@
             </div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px;">
               <sc-if value="{{ s.canAdd }}" hint-placeholder-val="{{ true }}">
-                <button type="button" onClick="{{ s.onAdd }}" aria-label="{{ s.addTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">{{ s.addLabel }}</button>
+                <button type="button" onClick="{{ s.onAdd }}" aria-label="{{ s.addTitle }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">{{ s.addLabel }}</button>
               </sc-if>
               <sc-if value="{{ s.canStudy }}" hint-placeholder-val="{{ false }}">
-                <button type="button" onClick="{{ s.onStudy }}" aria-label="{{ s.studyTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Study</button>
+                <button type="button" onClick="{{ s.onStudy }}" aria-label="{{ s.studyTitle }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Study</button>
               </sc-if>
-              <button type="button" onClick="{{ s.onToggle }}" aria-expanded="{{ s.expanded }}" aria-label="{{ s.toggleTitle }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; padding:0 8px; background:none; border:none; color:{{ theme.ink }}; text-decoration:underline; text-underline-offset:3px;">{{ s.toggleLabel }}</button>
+              <button type="button" onClick="{{ s.onToggle }}" aria-expanded="{{ s.expanded }}" aria-label="{{ s.toggleTitle }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; padding:0 8px; background:none; border:none; color:{{ theme.ink }}; text-decoration:underline; text-underline-offset:3px;">{{ s.toggleLabel }}</button>
               <span style="margin-left:auto; font-size:13px; color:{{ theme.inkSoft }};">{{ s.status }}</span>
             </div>
             <sc-if value="{{ s.open }}" hint-placeholder-val="{{ false }}">
@@ -510,43 +532,43 @@
   <sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
   <section>
     <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:28px; max-width:440px; margin:0 auto;">
-      <h2 style="margin:0 0 4px; font-weight:600;">New card</h2>
+      <h2 style="margin:0 0 4px; font-weight:800;">New card</h2>
       <p style="color:{{ theme.inkSoft }}; font-size:13.5px; margin:0 0 24px;">Type the English meaning and the rest fills in. You can also start from pinyin without accents (e.g. "hao"), or write your own.</p>
       <div style="margin-bottom:16px;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Meaning in English</label>
-        <input type="text" value="{{ addForm.meaning }}" onChange="{{ onMeaningInput }}" placeholder="hello" autocomplete="off" autocapitalize="none" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <label style="display:block;  font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:6px;">Meaning in English</label>
+        <input type="text" value="{{ addForm.meaning }}" onChange="{{ onMeaningInput }}" placeholder="hello" autocomplete="off" autocapitalize="none" style="font-family:inherit; width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px;  font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
         <sc-if value="{{ englishStatus }}" hint-placeholder-val="{{ false }}">
-          <div role="status" style="font-size:12.5px; color:{{ theme.inkSoft }}; margin-top:8px;">{{ englishStatus }}</div>
+          <div role="status" style="font-size:13px; color:{{ theme.inkSoft }}; margin-top:8px;">{{ englishStatus }}</div>
         </sc-if>
         <sc-if value="{{ hasEnglishItems }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
             <sc-for list="{{ englishItems }}" as="m" hint-placeholder-count="0">
               <button type="button" onClick="{{ m.onClick }}" title="{{ m.meaning }}" aria-pressed="{{ m.pressed }}" style="display:flex; align-items:baseline; gap:7px; max-width:100%; padding:7px 12px; border:1px solid {{ m.border }}; border-radius:10px; background:{{ m.bg }}; color:{{ theme.ink }}; cursor:pointer; text-align:left;">
                 <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:17px;">{{ m.hanzi }}</span>
-                <span style="font-family:'Source Serif 4',serif; font-style:italic; font-size:13px; color:{{ theme.seal }};">{{ m.pinyin }}</span>
+                <span style=" font-size:13px; color:{{ theme.seal }};">{{ m.pinyin }}</span>
               </button>
             </sc-for>
           </div>
         </sc-if>
       </div>
       <div style="margin-bottom:16px;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Hanzi</label>
-        <input type="text" value="{{ addForm.hanzi }}" onChange="{{ onHanziInput }}" maxlength="12" placeholder="你好" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:22px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <label style="display:block;  font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:6px;">Hanzi</label>
+        <input type="text" value="{{ addForm.hanzi }}" onChange="{{ onHanziInput }}" maxlength="12" placeholder="你好" style="font-family:inherit; width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:22px; background:{{ theme.bg }}; color:{{ theme.ink }};">
       </div>
       <div style="margin-bottom:16px; position:relative;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Pinyin</label>
-        <input type="text" value="{{ addForm.pinyin }}" onChange="{{ onPinyinInput }}" placeholder="hao (no accents needed)" autocomplete="off" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <label style="display:block;  font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:6px;">Pinyin</label>
+        <input type="text" value="{{ addForm.pinyin }}" onChange="{{ onPinyinInput }}" placeholder="hao (no accents needed)" autocomplete="off" style="font-family:inherit; width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px;  font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
         <sc-if value="{{ suggestVisible }}" hint-placeholder-val="{{ false }}">
           <div style="position:absolute; top:100%; left:0; right:0; margin-top:4px; background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:10px; box-shadow:0 12px 28px -8px {{ theme.shadow }}; max-height:240px; overflow-y:auto; z-index:20;">
             <sc-if value="{{ suggestEmpty }}" hint-placeholder-val="{{ false }}">
-              <div style="padding:10px 14px; font-size:12.5px; color:{{ theme.inkFaint }}; font-family:'JetBrains Mono',monospace;">No matches — you can still add this as a new word.</div>
+              <div style="padding:10px 14px; font-size:13px; color:{{ theme.inkFaint }}; ">No matches — you can still add this as a new word.</div>
             </sc-if>
             <sc-for list="{{ suggestItems }}" as="sug" hint-placeholder-count="0">
               <div onClick="{{ sug.onClick }}" style="display:flex; align-items:center; gap:12px; padding:10px 14px; cursor:pointer; border-bottom:1px solid {{ theme.ruleLight }};">
                 <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:20px; width:36px; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ sug.hanzi }}</div>
                 <div style="flex:1; min-width:0;">
-                  <div style="color:{{ theme.seal }}; font-style:italic; font-size:13px;">{{ sug.pinyin }}</div>
-                  <div style="font-size:12.5px; color:{{ theme.inkSoft }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sug.meaning }}</div>
+                  <div style="color:{{ theme.seal }}; font-size:13px;">{{ sug.pinyin }}</div>
+                  <div style="font-size:13px; color:{{ theme.inkSoft }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sug.meaning }}</div>
                 </div>
               </div>
             </sc-for>
@@ -554,24 +576,52 @@
         </sc-if>
       </div>
       <div style="margin-bottom:16px;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Literal meaning <span style="text-transform:none; letter-spacing:normal; color:{{ theme.inkFaint }}; font-weight:normal;">(optional)</span></label>
-        <input type="text" value="{{ addForm.literal }}" onChange="{{ onLiteralInput }}" placeholder="e.g. fire + vehicle + station" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <label style="display:block;  font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:6px;">Literal meaning <span style=" color:{{ theme.inkFaint }}; font-weight:normal;">(optional)</span></label>
+        <input type="text" value="{{ addForm.literal }}" onChange="{{ onLiteralInput }}" placeholder="e.g. fire + vehicle + station" style="font-family:inherit; width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px;  font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
         <sc-if value="{{ literalHintText }}" hint-placeholder-val="{{ false }}">
-          <div onClick="{{ onLiteralHintClick }}" style="font-family:'JetBrains Mono',monospace; font-size:11px; color:{{ theme.jade }}; margin-top:6px; cursor:pointer;">{{ literalHintText }}</div>
+          <div onClick="{{ onLiteralHintClick }}" style=" font-size:13px; color:{{ theme.jade }}; margin-top:6px; cursor:pointer;">{{ literalHintText }}</div>
         </sc-if>
       </div>
       <div style="margin-bottom:16px;">
-        <label style="display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:{{ theme.inkSoft }}; margin-bottom:6px;">Deck</label>
-        <input type="text" value="{{ addForm.deck }}" onChange="{{ onDeckInput }}" list="deckListOptions" placeholder="General" style="width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px; font-family:'Source Serif 4',serif; font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
+        <label style="display:block;  font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:6px;">Deck</label>
+        <input type="text" value="{{ addForm.deck }}" onChange="{{ onDeckInput }}" list="deckListOptions" placeholder="General" style="font-family:inherit; width:100%; padding:12px 14px; border:1px solid {{ theme.rule }}; border-radius:10px;  font-size:16px; background:{{ theme.bg }}; color:{{ theme.ink }};">
       </div>
-      <button onClick="{{ onSubmitAdd }}" style="width:100%; padding:14px; background:{{ theme.seal }}; color:{{ theme.card }}; border:none; border-radius:10px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; margin-top:4px;">Add to deck</button>
-      <div style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:{{ formMsgColor }}; margin-top:14px; min-height:14px;">{{ formMsg }}</div>
-      <div style="text-align:center; font-size:11px; color:{{ theme.inkFaint }}; margin-top:14px;">Dictionary adapted from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noopener" style="color:inherit;">CC-CEDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;">CC BY-SA 4.0</a>)</div>
+      <button onClick="{{ onSubmitAdd }}" style="width:100%; padding:14px; background:{{ theme.seal }}; color:{{ theme.card }}; border:none; border-radius:10px;  font-size:13px; cursor:pointer; margin-top:4px;">Add to deck</button>
+      <div style="text-align:center;  font-size:13px; color:{{ formMsgColor }}; margin-top:14px; min-height:14px;">{{ formMsg }}</div>
+      <div style="text-align:center; font-size:13px; color:{{ theme.inkFaint }}; margin-top:14px;">Dictionary adapted from <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noopener" style="color:inherit;">CC-CEDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;">CC BY-SA 4.0</a>)</div>
     </div>
   </section>
   </sc-if>
 
 </div>
+
+<nav aria-label="Main" style="position:fixed; left:0; right:0; bottom:0; z-index:30; background:{{ theme.card }}; border-radius:20px 20px 0 0; box-shadow:0 -4px 14px {{ theme.navShadow }}; padding:6px 16px calc(env(safe-area-inset-bottom) + 8px);">
+  <div style="display:flex; max-width:440px; margin:0 auto;">
+    <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="0">
+      <button type="button" onClick="{{ item.onClick }}" aria-current="{{ item.current }}" style="flex:1; min-height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:none; background:none; color:{{ item.color }}; font-size:14px; font-weight:{{ item.weight }}; cursor:pointer;">
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ item.icon }}"></path></svg>{{ item.label }}
+      </button>
+    </sc-for>
+  </div>
+</nav>
+
+<sc-if value="{{ deckMenuOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ onToggleDeckMenu }}" style="position:fixed; inset:0; z-index:40; background:rgba(42,24,20,0.45);"></div>
+  <div role="dialog" aria-label="Choose your learning deck" style="position:fixed; z-index:41; top:calc(env(safe-area-inset-top) + 72px); left:50%; transform:translateX(-50%); width:min(416px, calc(100vw - 24px)); max-height:calc(100vh - env(safe-area-inset-top) - 100px); overflow-y:auto; padding:18px 12px 12px; background:{{ theme.card }}; border-radius:20px;">
+    <h2 style="margin:0 8px 4px; font-size:18px; line-height:1.3; font-weight:800;">Which deck are you learning?</h2>
+    <p style="margin:0 8px 12px; font-size:14px; line-height:1.4; font-weight:600; color:{{ theme.inkSoft }};">New words come from this deck. Reviews still come from all your decks.</p>
+    <sc-for list="{{ deckMenu }}" as="d" hint-placeholder-count="3">
+      <button type="button" onClick="{{ d.onPick }}" aria-pressed="{{ d.pressed }}" style="width:100%; min-height:70px; display:flex; align-items:center; gap:12px; padding:8px; border:none; border-radius:14px; background:{{ d.bg }}; color:{{ theme.ink }}; text-align:left; cursor:pointer;">
+        <span aria-hidden="true" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; flex-shrink:0; width:44px; height:44px; border-radius:11px; background:{{ theme.say }}; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:27px; line-height:1;">{{ d.glyph }}</span>
+        <span style="flex:1; min-width:0;">
+          <span style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;"><span style="min-width:0; font-size:17px; font-weight:800; overflow:hidden; text-overflow:ellipsis;">{{ d.name }}</span><span style="flex-shrink:0; font-size:14px; font-weight:600; color:{{ theme.inkSoft }};">{{ d.count }}</span></span>
+          <span style="display:block; margin-top:6px; height:7px; border-radius:4px; background:{{ theme.track }}; overflow:hidden;"><span style="display:block; height:7px; border-radius:4px; width:{{ d.pct }}%; background:{{ theme.green }};"></span></span>
+        </span>
+      </button>
+    </sc-for>
+    <button type="button" onClick="{{ onOpenStarters }}" style="margin-top:8px; width:100%; min-height:50px; border:none; border-radius:14px; background:#FFD071; color:#3A2420; font-size:16px; font-weight:800; cursor:pointer;">See starter decks</button>
+  </div>
+</sc-if>
 </div>
 
 </x-dc>
@@ -592,7 +642,7 @@ class Component extends DCLogic {
       confirmDeckDelete:false, deletedDeck:null,
       backupMsg:'', restorePending:null, canUndoRestore:false, lastBackup:'',
       starterMsg:'', starterOpen:null,
-      newPerDay:10, todayOpen:false,
+      newPerDay:10, todayOpen:false, deckMenuOpen:false,
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -809,8 +859,35 @@ class Component extends DCLogic {
       this.setState(s => ({currentDeck: deck, isFlipped:false, addForm:{...s.addForm, deck}}), () => this.buildQueue());
     }else this.setState({isFlipped:false}, () => this.buildQueue());
   }
-  onLearningDeckChange = (e) => this.setLearningDeck(e.target.value);
+  onToggleDeckMenu = () => this.setState(s => ({deckMenuOpen: !s.deckMenuOpen}));
   onMakeLearning = () => this.setLearningDeck(this.state.currentDeck);
+  onStudyAll = () => {
+    this.data.Store.set('currentDeck', 'All');
+    this.setState({currentDeck:'All', isFlipped:false}, () => { this.buildQueue(); this.buildLearnList(); });
+  };
+  // Each deck's symbol: the one from the starter decks page, or the first character of its first word.
+  deckGlyph(name){
+    const st = this.data.STARTER_DECKS.find(s => s.deck === name);
+    if(st) return st.glyph;
+    const c = this.state.cards.find(c => (c.deck || 'General') === name);
+    return c ? Array.from(c.hanzi)[0] : '字';
+  }
+  // How the answer side is laid out: each character over its own pinyin and meaning when they line up one to one.
+  cardLayout(card){
+    const chars = Array.from(card.hanzi), n = chars.length, syl = card.pinyin.trim().split(/\s+/);
+    const literal = (new Set(chars).size === 1 ? '' : this.getLiteral(card)) || '', parts = literal.split(/\s*\+\s*/);
+    const split = n <= 4 && syl.length === n && chars.every(ch => /\p{Script=Han}/u.test(ch));
+    const perChar = split && parts.length === n;
+    const len = card.meaning.length;
+    return {
+      split, whole: !split, chars: split ? chars.map((h, i) => ({ h, p: syl[i], m: perChar && n > 1 ? parts[i] : '' })) : [],
+      literalLine: literal && !(perChar && n > 1) ? literal : '',
+      gap: n > 2 ? 6 : 14, col: n > 3 ? 78 : n > 2 ? 98 : 116,
+      charSize: ['', 'min(120px, 17vh)', 'min(92px, 13vh)', 'min(74px, 11vh, 19vw)', 'min(58px, 9vh, 15vw)'][n] || '46px',
+      pinyinSize: n > 3 ? 'min(21px, 5.2vw)' : '23px', wholeSize: n > 8 ? '34px' : n > 4 ? '42px' : '58px',
+      meaningSize: len <= 18 ? '30px' : len <= 40 ? '23px' : '18px'
+    };
+  }
   onLearnMore = () => this.addExtra('fresh');
   onToggleToday = () => this.setState(s => ({todayOpen: !s.todayOpen}));
   onKeepReviewing = () => this.addExtra('reviews');
@@ -828,7 +905,7 @@ class Component extends DCLogic {
 
   hanziFontSize(hanzi){
     const n = hanzi.length;
-    if(n <= 4) return 'clamp(64px,16vw,108px)';
+    if(n <= 4) return ['', 'min(150px,38vw)', 'min(130px,34vw)', 'min(100px,25vw)', 'min(70px,17.5vw)'][n];
     if(n <= 8) return 'clamp(48px,12vw,72px)';
     if(n <= 14) return 'clamp(36px,9vw,52px)';
     return 'clamp(28px,7vw,40px)';
@@ -927,7 +1004,8 @@ class Component extends DCLogic {
   }
 
   setView = (view) => {
-    this.setState({view, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
+    window.scrollTo(0, 0);
+    this.setState({view, deckMenuOpen:false, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -1355,13 +1433,13 @@ class Component extends DCLogic {
   getTheme(){
     const dark = this.state.darkMode;
     return dark ? {
-      bg:'#2B2B2B', bgAlt:'#343434', card:'#3A3A3A', ink:'#F2F2F2', inkSoft:'#C4C4C4', inkFaint:'#A6A6A6',
-      seal:'#F27E66', sealDark:'#E2593C', jade:'#82C4A8', jadeLight:'rgba(130,196,168,0.16)',
-      gold:'#D9B26C', rule:'#5C5C5C', ruleLight:'#4A4A4A', shadow:'rgba(0,0,0,0.45)'
+      bg:'#2A1E1C', bgAlt:'#33251F', card:'#3B2C29', ink:'#F8EBE7', inkSoft:'#D3B9B2', inkFaint:'#C2A69E',
+      seal:'#F58F79', sealDark:'#E2593C', say:'#C2432B', jade:'#82C4A8', jadeLight:'rgba(130,196,168,0.16)', green:'#82C4A8',
+      gold:'#E3BC74', rule:'#6E564F', ruleLight:'#544039', track:'#5C4741', chip:'#4B3834', shadow:'rgba(0,0,0,0.35)', navShadow:'rgba(0,0,0,0.25)'
     } : {
-      bg:'#E5E5E5', bgAlt:'#DADADA', card:'#FFFFFF', ink:'#1A1A1A', inkSoft:'#4F4F4F', inkFaint:'#666666',
-      seal:'#A8341F', sealDark:'#7E2617', jade:'#33624F', jadeLight:'rgba(51,98,79,0.12)',
-      gold:'#8A642B', rule:'#BDBDBD', ruleLight:'#D2D2D2', shadow:'rgba(0,0,0,0.16)'
+      bg:'#FBE3DC', bgAlt:'#F6D6CD', card:'#FFFFFF', ink:'#3A2420', inkSoft:'#6F4E47', inkFaint:'#75534B',
+      seal:'#A8341F', sealDark:'#7E2617', say:'#A8341F', jade:'#2F6B50', jadeLight:'rgba(59,138,103,0.13)', green:'#3B8A67',
+      gold:'#7D5A24', rule:'#DDB5A9', ruleLight:'#F0D3CA', track:'#F0C8BD', chip:'#FBEDE9', shadow:'rgba(120,60,45,0.14)', navShadow:'rgba(58,36,32,0.10)'
     };
   }
 
@@ -1376,11 +1454,11 @@ class Component extends DCLogic {
     }
     const other = this.state.currentDeck !== 'All' && this.state.currentDeck !== plan.deck;
     if(!left.reviewsHeld && left.held.length && other)
-      return { title:'Nothing to review here', text:'New words in this deck are optional today. To learn some, use the button above, or make it your learning deck.', canKeepReviewing:false };
+      return { title:'Nothing to review here', text:"You're learning a different deck, so new words here are optional. Learn this deck instead, or just add a few words with the button above.", canKeepReviewing:false };
     const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
       : plan.paused && left.held.length ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.'
       : plan.words.length ? "You've had your new words for today. More come tomorrow, or you can add some now."
-      : left.held.length ? `You've started every word in ${plan.deck}. Pick your next learning deck above.`
+      : left.held.length ? `You've started every word in ${plan.deck}. Tap the deck name above to pick your next one.`
       : 'Nothing is due right now. Add a new word or a starter deck, or come back tomorrow.';
     return { title:'Done for today', text, canKeepReviewing: left.reviewsHeld > 0 };
   }
@@ -1392,9 +1470,9 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', learningDeck:'', learningDeckOptions:[], onLearningDeckChange:()=>{}, canMakeLearning:false, onMakeLearning:()=>{}, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], subnavItems:[], showSubnav:false, showDeckFilter:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningGlyph:'', dashes:[], dashLabel:'', reviewsText:'', onlyDeck:'', onStudyAll:()=>{}, canMakeLearning:false, onMakeLearning:()=>{}, notFlipped:true, statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', learningDeck:'', onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
-        showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
+        showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
         onFlipLearnCard:()=>{}, learnPrevDisabled:true, learnNextDisabled:true, onLearnPrev:()=>{}, onLearnNext:()=>{},
         learnMarkBg:theme.card, learnMarkBorder:theme.rule, learnMarkColor:theme.inkFaint, learnMarkTitle:'', onToggleLearnMark:()=>{},
@@ -1439,15 +1517,23 @@ class Component extends DCLogic {
       deckNames.map(n => ({value:n, label:`${n === plan.deck ? '★ ' : ''}${n} (${dueCountFor(n)} today / ${inDeck(n).length} total)`}))
     );
 
-    const navDefs = [['review','Learn'],['learn','Review'],['browse','Browse'],['decks','Decks'],['stats','Stats'],['add','Add']];
-    const navItems = navDefs.map(([key,label]) => ({
-      key, label,
-      isActive: this.state.view === key,
-      bg: this.state.view === key ? theme.ink : 'transparent',
-      color: this.state.view === key ? theme.bg : theme.inkSoft,
-      border: this.state.view === key ? theme.ink : theme.rule,
-      onClick: () => this.setView(key)
-    }));
+    const view = this.state.view, group = view === 'review' ? 'study' : view === 'stats' ? 'progress' : 'decks';
+    const navItems = [
+      ['study', 'Study', 'review', 'M12 6.5 C9.5 4.5 6 4.3 3 5 V18.5 C6 17.8 9.500 18 12 20 C14.5 18 18 17.8 21 18.5 V5 C18 4.3 14.5 4.5 12 6.5 Z M12 6.5 V20'],
+      ['decks', 'Decks', 'decks', 'M8 8 H20 V20 H8 Z M4 16 V4 H16'],
+      ['progress', 'Progress', 'stats', 'M5 20 V13 M12 20 V5 M19 20 V9']
+    ].map(([key, label, to, icon]) => ({ key, label, icon, current: group === key ? 'page' : 'false',
+      color: group === key ? theme.seal : theme.inkSoft, weight: group === key ? 800 : 600, onClick: () => this.setView(to) }));
+    const subnavItems = [['decks','Starter decks'],['browse','My words'],['learn','Practice'],['add','Add']].map(([key, label]) => ({
+      key, label, pressed: view === key ? 'true' : 'false', bg: view === key ? '#FFD071' : theme.card, color: view === key ? '#3A2420' : theme.ink,
+      onClick: () => this.setView(key) }));
+    const hasCards = this.state.cards.length > 0;
+    const deckMenu = !this.state.deckMenuOpen ? [] : deckNames.map(n => {
+      const inIt = inDeck(n), learned = inIt.filter(c => c.learned).length, on = n === plan.deck;
+      return { name: n, glyph: this.deckGlyph(n), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / inIt.length),
+        pressed: on ? 'true' : 'false', bg: on ? theme.chip : 'transparent',
+        onPick: () => { this.setState({deckMenuOpen:false}); if(!on) this.setLearningDeck(n); } };
+    });
 
     // Starter decks
     const starterItem = (st) => {
@@ -1476,10 +1562,17 @@ class Component extends DCLogic {
     const card = this.currentCard();
     const done = card ? {} : this.doneForNow(pool, plan, t);
     const picked = d.pickCards(pool, plan, t), todayList = d.wordsOfToday(this.state.cards, plan);
-    const todayDone = todayList.filter(w => w.state === 'done').length, more = Math.min(10, picked.held.length);
+    // Today's list plus any extra words asked for, shown ten at a time.
+    const extraKeys = new Set(plan.extra), extraCards = new Map();
+    for(const c of this.state.cards){ const k = d.wordKey(c); if(extraKeys.has(k) && !extraCards.has(k)) extraCards.set(k, c); }
+    const extraDone = Array.from(extraCards).filter(([k, c]) => plan.startedToday.has(k) && c.interval > 0).length;
+    const newTotal = todayList.length + extraCards.size, newDone = todayList.filter(w => w.state === 'done').length + extraDone;
+    const row = Math.max(0, Math.min(Math.floor(newDone / 10), Math.ceil(newTotal / 10) - 1)) * 10;
+    const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track }));
+    const reviewsNow = picked.cards.filter(c => !d.isNew(c) && !plan.startedToday.has(d.wordKey(c))).length;
+    const more = Math.min(10, picked.held.length);
     const noLimit = this.state.newPerDay === Infinity;
-    const todayPlace = card ? todayList.findIndex(w => w.key === d.wordKey(card)) + 1 : 0;
-    const optional = card && !todayPlace && (d.isNew(card) || plan.startedToday.has(d.wordKey(card)));   // extra words stay unmarked
+    const isNewToday = card && (d.isNew(card) || plan.startedToday.has(d.wordKey(card)));
     const todayLook = {
       done: { mark:'✓', bg: theme.jadeLight, border: theme.jade, color: theme.jade, line:'solid', title:'Learned today' },
       again: { mark:'↻', bg:'none', border: theme.gold, color: theme.gold, line:'solid', title:'Coming back today' },
@@ -1488,23 +1581,15 @@ class Component extends DCLogic {
     let reviewCard = null;
     if(card){
       reviewCard = {
-        tag: todayPlace ? (noLimit ? 'New today' : `New today · ${todayPlace} of ${todayList.length}`) : optional ? '' : 'Review',
-        tagColor: todayPlace ? theme.seal : theme.inkSoft,
+        tag: isNewToday ? 'New word' : `Review · ${card.deck || 'General'}`,
+        tagBg: isNewToday ? '#FFD071' : theme.chip, tagColor: isNewToday ? '#3A2420' : theme.inkSoft, ...this.cardLayout(card),
         hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning,
-        hanziFontSize: this.hanziFontSize(card.hanzi),
-        literal: this.getLiteral(card), hasLiteral: !!this.getLiteral(card),
-        speakTitle: this.speakTitle(card.hanzi)
+        hanziFontSize: this.hanziFontSize(card.hanzi), speakTitle: this.speakTitle(card.hanzi)
       };
     }
-    const rateDefs = card ? [
-      ['again','Again', d.previewInterval(card,'again'), theme.seal, `${theme.sealDark}22`],
-      ['hard','Hard', d.previewInterval(card,'hard'), theme.gold, `${theme.gold}22`],
-      ['good','Good', d.previewInterval(card,'good'), theme.jade, `${theme.jade}22`],
-      ['easy','Easy', d.previewInterval(card,'easy'), theme.jade, `${theme.jade}22`],
-    ] : [];
-    const rateOptions = rateDefs.map(([key,label,interval,color,bg]) => ({
-      key, label, interval, color, bg, border: color+'55', onClick: () => this.rate(key)
-    }));
+    const rateOptions = card ? ['again','hard','good','easy'].map(key => ({
+      key, label: key.charAt(0).toUpperCase() + key.slice(1), interval: d.previewInterval(card, key), onClick: () => this.rate(key)
+    })) : [];
 
     // Learn
     const learnCard = this.currentLearnCard();
@@ -1615,7 +1700,7 @@ class Component extends DCLogic {
       loaded:true, theme,
       darkMode: this.state.darkMode, onToggleDarkMode: this.onToggleDarkMode,
       toggleTitle: this.state.darkMode ? 'Switch to day' : 'Switch to night',
-      yinYangTurn: this.state.darkMode ? 180 : 0, yinYangRim: this.state.darkMode ? '#F2F2F2' : '#1A1A1A',
+      yinYangTurn: this.state.darkMode ? 180 : 0, yinYangRim: theme.ink,
       isReview: this.state.view === 'review', isLearn: this.state.view === 'learn',
       isBrowse: this.state.view === 'browse', isAdd: this.state.view === 'add',
       isStats: this.state.view === 'stats', isDecks: this.state.view === 'decks',
@@ -1623,15 +1708,20 @@ class Component extends DCLogic {
       statsSearchTerm: this.state.statsSearchTerm, onStatsSearchChange: this.onStatsSearchChange,
       statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
-      navItems, statsItems, ringPercent, ringOffset, startedOffset, ringCircumference, ringTitle: `${learnedCount} learned, ${learningCount} learning, ${total} in all`,
+      navItems, subnavItems, showSubnav: group === 'decks', showDeckFilter: hasCards && (view === 'browse' || view === 'learn'),
+      showDeckSwitch: view === 'review' && hasCards, pageTitle: group === 'progress' ? 'Progress' : group === 'decks' ? 'Decks' : hasCards ? '' : 'Study',
+      deckMenuOpen: this.state.deckMenuOpen, deckMenu, onToggleDeckMenu: this.onToggleDeckMenu, deckSwitchLabel: `Learning deck: ${plan.deck}. Change deck`,
+      learningGlyph: hasCards ? this.deckGlyph(plan.deck) : '',
+      dashes, dashLabel: `${newDone} of ${newTotal} new words done`, reviewsText: reviewsNow === 1 ? '1 review' : `${reviewsNow} reviews`,
+      onlyDeck: this.state.currentDeck === 'All' ? '' : this.state.currentDeck, onStudyAll: this.onStudyAll,
+      canMakeLearning: this.state.currentDeck !== 'All' && this.state.currentDeck !== plan.deck && picked.held.length > 0, onMakeLearning: this.onMakeLearning,
+      statsItems, ringPercent, ringOffset, startedOffset, ringCircumference, ringTitle: `${learnedCount} learned, ${learningCount} learning, ${total} in all`,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
       canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
       showToday: this.state.view === 'review' && this.state.cards.length > 0, todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
-      todayCount: noLimit ? `${todayDone} done` : todayList.length ? `${todayDone} of ${todayList.length} done` : 'none',
+      todayCount: newTotal ? `${newDone} of ${newTotal} new words` : 'No new words today',
       todayWords: todayList.slice(0, 40).map(w => ({ hanzi: w.card.hanzi, ...todayLook[w.state] })),
-      learningDeck: plan.deck, onLearningDeckChange: this.onLearningDeckChange,
-      learningDeckOptions: deckNames.map(n => ({ value:n, label:n })),
-      canMakeLearning: this.state.currentDeck !== 'All' && this.state.currentDeck !== plan.deck, onMakeLearning: this.onMakeLearning,
+      learningDeck: plan.deck,
       todayNote: [
         todayList.length > 40 ? `And ${todayList.length - 40} more.` : '',
         todayList.length ? '✓ done, ↻ coming back today, dashed still to come.'
@@ -1647,7 +1737,7 @@ class Component extends DCLogic {
       noCardsAtAll: this.state.cards.length === 0, onAddFirstCard: () => this.setView('add'),
       emptyTitle: this.state.cards.length ? done.title : 'No cards yet',
       emptyText: this.state.cards.length ? done.text
-        : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Stats.',
+        : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Progress.',
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
@@ -1660,14 +1750,14 @@ class Component extends DCLogic {
       onConfirmDeleteDeck: this.onConfirmDeleteDeck, onUndoDeleteDeck: this.onUndoDeleteDeck,
       deckOptions, deckLabel: (deckOptions.find(o => o.value === this.state.currentDeck) || deckOptions[0]).label, currentDeck: this.state.currentDeck, onDeckChange: this.onDeckChange,
 
-      hasReviewCard: !!card, noReviewCard: !card, reviewCard, isFlipped: this.state.isFlipped,
+      hasReviewCard: !!card, noReviewCard: !card, reviewCard, isFlipped: this.state.isFlipped, notFlipped: !this.state.isFlipped,
       reviewFlipTransform: this.state.isFlipped ? 'rotateY(180deg)' : 'none',
       reviewFlipTransition: this.state.suppressFlipAnim ? 'none' : 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
       reviewFrontVisibility: this.state.isFlipped ? 'hidden' : 'visible',
       reviewBackVisibility: this.state.isFlipped ? 'visible' : 'hidden',
       onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card.hanzi); },
       showRateTip: this.state.cards.reduce((n, c) => n + (c.reviewLog ? c.reviewLog.length : 0), 0) < 30,   // only while the buttons are new to someone
-      rateOptions, queueLeftText: `${this.state.queue.length} left in queue`,
+      rateOptions,
       particles: this.state.particles, sealShow: this.state.sealShow,
 
       learnSearchTerm: this.state.learnSearchTerm, onLearnSearchChange: this.onLearnSearchChange,
@@ -1686,7 +1776,7 @@ class Component extends DCLogic {
       learnPositionText: this.state.learnList.length ? `${learnCard && learnCard.learned ? '✓ learned' : 'learning'} · ${this.state.learnIndex+1} / ${this.state.learnList.length}` : '',
       learnEmptyGlyph: learnEmptyHasSearch ? '空' : '卡',
       learnEmptyTitle: learnEmptyHasSearch ? 'No matches' : 'Nothing to flip through yet',
-      learnEmptyText: learnEmptyHasSearch ? `No words match "${this.state.learnSearchTerm}". Try a different search.` : "Words show up here once you've got them right in Learn. Flipping through them is extra practice and doesn't change when they come back.",
+      learnEmptyText: learnEmptyHasSearch ? `No words match "${this.state.learnSearchTerm}". Try a different search.` : "Words show up here once you've got them right in Study. Flipping through them is extra practice and doesn't change when they come back.",
 
       searchTerm: this.state.searchTerm, onSearchChange: this.onSearchChange,
       includeFilter: this.state.includeFilter, onIncludeFilterChange: this.onIncludeFilterChange,
