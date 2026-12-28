@@ -327,7 +327,6 @@
             </div>
             <div style="display:flex; align-items:center; font-size:14px; font-weight:600; color:{{ theme.inkSoft }};">
               <span style="flex:1; min-width:0;">{{ c.info }}</span>
-              <sc-if value="{{ c.excluded }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ c.onBringBack }}" style="min-height:44px; padding:0 8px; border:none; background:none; color:{{ theme.seal }}; font-size:14px; font-weight:800; cursor:pointer;">Bring back</button></sc-if>
               <button type="button" onClick="{{ c.onSay }}" aria-label="Say it" title="Say it and compare your tones" style="width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.inkSoft }}; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 9 11 V6 A3 3 0 0 1 12 3 Z M5 11 A7 7 0 0 0 19 11 M12 18 V21"></path></svg></button>
               <button type="button" onClick="{{ c.onSpeak }}" aria-label="{{ c.speakTitle }}" title="{{ c.speakTitle }}" style="width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.inkSoft }}; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9 V15 H8 L13 19 V5 L8 9 Z M16.5 9 A4 4 0 0 1 16.5 15"></path></svg></button>
               <button type="button" onClick="{{ c.onEdit }}" aria-label="Edit" title="Edit" style="width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.inkSoft }}; cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 L6 15 L16 5 L19 8 L9 18 Z"></path></svg></button>
@@ -627,6 +626,7 @@ class Component extends DCLogic {
     this.backfillLiterals();
     this.migrateLiterals();
     this.updateOldCards();
+    this.includeAllCards();
     try{
       const np = await mod.Store.get('newPerDay');
       if(np && np.value) this.setState({newPerDay: np.value === 'none' ? Infinity : Number(np.value) || mod.NEW_PER_DAY});
@@ -768,6 +768,14 @@ class Component extends DCLogic {
     cards.forEach(c => { if(d.updateOldCard(c)) changed = true; });
     if(d.linkCopies(cards)) changed = true;
     if(changed){ this.setState({cards: cards.slice()}); this.saveCards(cards); }
+  }
+  // The exclude switch is gone, so words excluded before go back into study.
+  includeAllCards(){
+    const cards = this.state.cards;
+    if(!cards.some(c => c.suspended)) return;
+    for(const c of cards) c.suspended = false;
+    this.setState({cards: cards.slice()});
+    this.saveCards(cards);
   }
 
   plan(){
@@ -1069,12 +1077,6 @@ class Component extends DCLogic {
     }
     this.setState({editingId:null, editDraft:null, cards: cards.slice()});
     this.buildQueue();
-  }
-  // Words excluded before that option was removed can still be brought back.
-  bringBack(card){
-    card.suspended = false;
-    this.saveCards();
-    this.setState({cards: this.state.cards.slice()}, () => this.buildQueue());
   }
   deleteCard(id){
     const at = this.state.cards.findIndex(c => c.id === id);
@@ -1564,8 +1566,8 @@ class Component extends DCLogic {
         onSave: () => this.editSave(c.id),
         hanzi: c.hanzi, pinyin: c.pinyin, meaning: c.meaning, literal, hasLiteral: !!literal,
         deck: c.deck || 'General',
-        learned: c.learned, notLearned: !c.learned, excluded: c.suspended, onBringBack: () => this.bringBack(c),
-        info: c.suspended ? 'Excluded' : `${c.deck || 'General'} · ${dueLabel}`,
+        learned: c.learned, notLearned: !c.learned,
+        info: `${c.deck || 'General'} · ${dueLabel}`,
         size: c.hanzi.length <= 4 ? 26 : c.hanzi.length <= 6 ? 19 : 15,
         onEdit: () => this.editStart(c),
         onDelete: () => this.deleteCard(c.id),
