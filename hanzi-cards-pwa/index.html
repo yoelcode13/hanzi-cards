@@ -665,7 +665,7 @@ class Component extends DCLogic {
     this.setState({isFlipped:false}, () => this.buildQueue());
   }
   onToggleDeckMenu = () => this.setState(s => ({deckMenuOpen: !s.deckMenuOpen}));
-  // Each deck's picture (deck-pics.js): yellow on red in Study; on the Decks pages, white on light pink by day and on dark red at night.
+  // Each deck's picture (deck-pics.js): yellow on red in Study; on the Decks pages, white on the menu's highlight red (theme.seal).
   // Decks you made share one.
   deckPic(name, look = this.state.darkMode ? 'night' : 'day'){ return `url("${window.deckPic(name, look)}") center / cover no-repeat`; }
   // How the answer side is laid out: each character over its own pinyin and meaning when they line up one to one.
@@ -1332,7 +1332,7 @@ class Component extends DCLogic {
         onAdd: () => this.addStarter(st),
         quickAdd: missing > 0 && !inDeck, canLearn: inDeck && st.deck !== plan.deck, onLearn: () => this.learnStarter(st),
         badge: st.deck === plan.deck && inDeck ? '★ Learning' : inDeck ? 'Added' : missing === 0 ? 'Have all' : '',
-        badgeBg: st.deck === plan.deck && inDeck ? '#FFD071' : theme.chip, badgeFg: st.deck === plan.deck && inDeck ? '#3A2420' : theme.inkSoft,
+        badgeBg: !inDeck ? theme.chip : st.deck === plan.deck ? theme.jade : '#FFD071', badgeFg: !inDeck ? theme.inkSoft : st.deck === plan.deck && !this.state.darkMode ? '#FFFFFF' : '#3A2420',
         size: `${st.words.length} words`, span: open ? '1 / -1' : 'auto',
         open, expanded: open ? 'true' : 'false',
         toggleTitle: `${open ? 'Hide' : 'See'} words in ${st.deck}`, listTitle: `${st.deck} words`,
