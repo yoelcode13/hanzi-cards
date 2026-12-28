@@ -34,15 +34,39 @@ test('✓ can be taken back', () => {
   T.toggleKnown(c, at(1)); assert.ok(c.learned && c.interval === 21 && c.due === at(22, 4));
   T.toggleKnown(c, at(1)); assert.equal(JSON.stringify([c.interval, c.due]), before); assert.ok(T.isNew(c) && !c.learned);
 });
-test('10 new words a day across decks, taking turns, own words first', () => {
+// Runs a day the way the app does: the plan it saves is what it starts from next time.
+const runner = (cards, n = 10) => { let saved = null; return {
+  see: (now, pool = cards) => { const plan = T.todayPlan(cards, n, saved, now); saved = plan.save; return { plan, ...T.pickCards(pool, plan, now) }; },
+  set: (o) => { saved = { ...saved, ...o }; } }; };
+test('10 new words a day from the learning deck only; others are optional', () => {
   const cards = [...Array(30)].map((_, i) => card({ deck: i < 20 ? 'A' : 'B' })); cards.push(card({ deck: 'A', own: true }));
-  const go = (now, x) => T.pickCards(cards, T.todayPlan(cards, 10, x, now), now);
-  let p = go(at(1)); assert.equal(p.cards.length, 10); assert.ok(p.cards[0].own); assert.equal(p.cards.filter(c => c.deck === 'B').length, 4);
-  p.cards.slice(0, 6).forEach(c => T.review(c, 'good', at(1))); assert.equal(go(at(1)).cards.length, 4);
-  go(at(1)).cards.forEach(c => T.review(c, 'good', at(1))); assert.equal(go(at(1)).cards.length, 0); assert.equal(go(at(1)).newHeld, 21);
-  assert.equal(go(at(1), { day: T.dayStart(at(1)), fresh: 10, reviews: 0 }).cards.length, 10);
-  assert.equal(go(at(2), { day: T.dayStart(at(1)), fresh: 10, reviews: 0 }).cards.length, 20);
-  assert.equal(T.pickCards(cards, T.todayPlan(cards, Infinity, null, at(1)), at(1)).cards.length, 21);
+  const B = cards.filter(c => c.deck === 'B'), app = runner(cards);
+  let p = app.see(at(1)); assert.equal(p.plan.deck, 'A'); assert.equal(p.cards.length, 10); assert.ok(p.cards[0].own && p.cards.every(c => c.deck === 'A'));
+  assert.equal(app.see(at(1), B).cards.length, 0);
+  const list = p.plan.words.slice();
+  p.cards.forEach((c, i) => { T.review(c, i % 3 ? 'good' : 'again', at(1, 20, i)); assert.deepEqual(app.see(at(1, 20, i)).plan.words, list); });
+  app.set({ extra: app.see(at(1, 21), B).held.slice(0, 10) });
+  p = app.see(at(1, 21), B); assert.equal(p.cards.length, 10); assert.deepEqual(p.plan.words, list);   // extra words aren't on the list
+  p.cards.slice(0, 3).forEach(c => T.review(c, 'good', at(1, 21))); assert.deepEqual(app.see(at(1, 21)).plan.words, list);
+  p = app.see(at(2)); assert.equal(p.plan.deck, 'A'); assert.equal(p.plan.words.length, 10); assert.equal(p.plan.extra.length, 0); assert.ok(!p.plan.words.some(k => list.includes(k)));
+  const all = runner(cards, Infinity); all.set({ deck: 'A' }); assert.equal(all.see(at(3)).plan.words.length, 11);   // no limit
+});
+test('changing the learning deck keeps started words and never gives more than 10', () => {
+  const cards = [...Array(30)].map((_, i) => card({ deck: i < 15 ? 'A' : 'B' })), app = runner(cards);
+  const first = app.see(at(1)).cards.slice(0, 4); first.forEach(c => T.review(c, 'good', at(1)));
+  app.set({ deck: 'B' }); let p = app.see(at(1)); assert.equal(p.plan.words.length, 10); assert.deepEqual(p.plan.words.slice(0, 4), first.map(T.wordKey)); assert.ok(p.cards.length === 6 && p.cards.every(c => c.deck === 'B'));
+  p.cards.forEach(c => T.review(c, 'good', at(1))); app.set({ deck: 'A' }); assert.equal(app.see(at(1)).cards.length, 0);
+  assert.equal(app.see(at(2)).plan.deck, 'A');
+});
+test('first day on the new version: words already started today count, and the last deck is kept', () => {
+  const cards = [...Array(30)].map((_, i) => card({ deck: i < 15 ? 'A' : 'B' }));
+  cards.slice(15, 19).forEach(c => T.review(c, 'good', at(1))); const p = runner(cards).see(at(1));
+  assert.equal(p.plan.deck, 'B'); assert.equal(p.plan.words.length, 10); assert.equal(p.cards.length, 6);
+});
+test('hiding or deleting words refills the list', () => {
+  const cards = [...Array(15)].map(() => card()), app = runner(cards);
+  const p = app.see(at(1)); p.cards[0].suspended = true; cards.splice(cards.indexOf(p.cards[1]), 1);
+  assert.equal(app.see(at(1)).cards.length, 10); assert.equal(app.see(at(1)).held.length, 3);
 });
 test('after missed days: at most 60 reviews, and new words wait all day', () => {
   const cards = [...Array(100)].map(() => card({ interval: 3, gotIt: true, reps: 1, reviewLog: [{ rating: 'good', ts: at(1) }], due: at(4, 4) })).concat([...Array(5)].map(() => card()));
@@ -55,7 +79,7 @@ test('hidden cards are skipped and use no new-word places', () => {
   assert.equal(T.pickCards(cards, T.todayPlan(cards, 10, null, at(1)), at(1)).cards.length, 7);
 });
 test('the same word in two decks: shown once, progress shared, hiding is not', () => {
-  const a = card({ hanzi: '狗', pinyin: 'gǒu', deck: 'Animals' }), b = card({ hanzi: '狗', pinyin: 'gou', deck: 'Zodiac', suspended: true }), c = card({ hanzi: '只', pinyin: 'zhī' });
+  const a = card({ hanzi: '狗', pinyin: 'gǒu', deck: 'Animals' }), b = card({ hanzi: '狗', pinyin: 'gou', deck: 'Zodiac', suspended: true }), c = card({ hanzi: '只', pinyin: 'zhī', deck: 'Animals' });
   const cards = [a, b, c]; b.suspended = false;
   assert.equal(T.pickCards(cards, T.todayPlan(cards, 10, null, at(1)), at(1)).cards.length, 2);
   b.suspended = true; T.review(a, 'good', at(1)); T.shareProgress(a, cards);
