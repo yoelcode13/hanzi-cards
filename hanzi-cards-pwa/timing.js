@@ -147,6 +147,7 @@ export function linkCopies(cards){
 // saved = { day, deck, words, extra, reviews }: words and extra hold word keys, in order.
 const firstTs = (c) => c.reviewLog && c.reviewLog.length ? c.reviewLog[0].ts : 0;
 const deckOf = (c) => c.deck || 'General';
+export const ALL_DECKS = 'All';   // chosen as the learning deck, it takes new words from every deck in turn
 
 function pickLearningDeck(cards){   // when none is chosen yet: the deck they last started a word in
   let best = null;
@@ -166,6 +167,17 @@ function newWords(pool, skip, learningDeck){
   return found;
 }
 
+// One word from each deck in turn, starting with the decks that have waited longest for a new word.
+function mixedNewWords(cards, skip){
+  const last = new Map();
+  for(const c of cards) last.set(deckOf(c), Math.max(last.get(deckOf(c)) || 0, firstTs(c)));
+  const piles = Array.from(last.keys()).sort((a, b) => last.get(a) - last.get(b))
+    .map(deck => Array.from(newWords(cards.filter(c => deckOf(c) === deck), skip, deck)));
+  const mixed = new Map();
+  for(let i = 0; piles.some(p => i < p.length); i++) for(const p of piles) if(i < p.length && !mixed.has(p[i][0])) mixed.set(...p[i]);
+  return mixed;
+}
+
 export function todayPlan(cards, newPerDay, saved, now = Date.now()){
   const today = dayStart(now), same = !!saved && saved.day === today;
   const startedToday = new Map(), reviewedToday = new Set(), waiting = new Set(), all = new Set();
@@ -176,9 +188,9 @@ export function todayPlan(cards, newPerDay, saved, now = Date.now()){
     else if(!c.suspended && !isNew(c) && c.due <= now) waiting.add(key);
   }
   const paused = newPerDay !== Infinity && reviewedToday.size + waiting.size > PAUSE_NEW_AT;
-  const deck = saved && cards.some(c => deckOf(c) === saved.deck) ? saved.deck : pickLearningDeck(cards);
+  const deck = saved && (saved.deck === ALL_DECKS || cards.some(c => deckOf(c) === saved.deck)) ? saved.deck : pickLearningDeck(cards);
   const extra = same ? saved.extra.filter(k => all.has(k)) : [];
-  const open = newWords(cards.filter(c => deckOf(c) === deck), new Set(extra), deck);
+  const open = deck === ALL_DECKS ? mixedNewWords(cards, new Set(extra)) : newWords(cards.filter(c => deckOf(c) === deck), new Set(extra), deck);
 
   // Words already started keep their place. The rest come from the learning deck.
   let words = same ? saved.words.filter(k => startedToday.has(k) || open.has(k))
@@ -211,7 +223,7 @@ export function pickCards(pool, plan, now = Date.now()){
   return {
     cards: again.concat(reviews.slice(0, plan.reviewsLeft), next),
     reviewsHeld: Math.max(0, reviews.length - plan.reviewsLeft),
-    held: Array.from(newWords(pool, place, plan.deck).keys())   // new words they could still ask for
+    held: Array.from((plan.deck === ALL_DECKS ? mixedNewWords(pool, place) : newWords(pool, place, plan.deck)).keys())   // new words they could still ask for
   };
 }
 
