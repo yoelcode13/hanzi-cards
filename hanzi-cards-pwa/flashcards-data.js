@@ -967,6 +967,23 @@ export const IMPORT_BATCH_2 = [
 // Each word is [hanzi, pinyin, meaning, literal (optional)].
 const words = (rows) => rows.map(([hanzi, pinyin, meaning, literal]) => ({ hanzi, pinyin, meaning, literal }));
 
+const GREETINGS = words([
+  ["你好", "nǐ hǎo", "hello", "you + good"],
+  ["早安", "zǎo ān", "good morning", "early + peace"],
+  ["晚安", "wǎn ān", "good night", "late + peace"],
+  ["再见", "zài jiàn", "goodbye", "again + see"],
+  ["谢谢", "xiè xie", "thank you"],
+  ["不客气", "bú kè qi", "you're welcome", "not + guest + manner"],
+  ["对不起", "duì bu qǐ", "sorry", "face + not + rise"],
+  ["没关系", "méi guān xi", "it's okay / no problem", "not have + connection"],
+  ["请", "qǐng", "please"],
+  ["请问", "qǐng wèn", "excuse me / may I ask", "please + ask"],
+  ["是的", "shì de", "yes / that's right", "to be + (particle)"],
+  ["对", "duì", "correct / right"],
+  ["好的", "hǎo de", "okay / sounds good", "good + (particle)"],
+  ["男朋友", "nán péng you", "boyfriend", "male + friend"],
+  ["女朋友", "nǚ péng you", "girlfriend", "female + friend"],
+]);
 const FAMILY = words([
   ["家人", "jiā rén", "family member", "home + person"],
   ["爸爸", "bà ba", "dad"],
@@ -1495,6 +1512,7 @@ const uniqueWords = (list) => Array.from(new Map(list.map(w => [w.hanzi, w])).va
 // `deck` is the deck name the cards get. Topic decks are always added whole. The bigger lists
 // overlap a lot, so they skip words the user already has in any deck.
 export const STARTER_DECKS = [
+  { deck:'Greetings and basics', glyph:'你', about:'Hello, thank you, sorry, and other words you need first', topic:true, words:GREETINGS },
   { deck:'Family', glyph:'家', about:'Parents, siblings, grandparents, aunts and uncles', topic:true, words:FAMILY },
   { deck:'Food', glyph:'吃', about:'Rice, noodles, hot pot, and telling people you are full', topic:true, words:FOOD },
   { deck:'Getting around', glyph:'车', about:'Subways, taxis, trains and directions', topic:true, words:TRAVEL },
