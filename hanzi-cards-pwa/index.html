@@ -614,7 +614,7 @@
       <button type="button" onClick="{{ d.onPick }}" aria-pressed="{{ d.pressed }}" style="width:100%; min-height:70px; display:flex; align-items:center; gap:12px; padding:8px; border:none; border-radius:14px; background:{{ d.bg }}; color:{{ theme.ink }}; text-align:left; cursor:pointer;">
         <span aria-hidden="true" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; flex-shrink:0; width:44px; height:44px; border-radius:11px; background:{{ theme.say }}; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:27px; line-height:1;">{{ d.glyph }}</span>
         <span style="flex:1; min-width:0;">
-          <span style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;"><span style="min-width:0; font-size:17px; font-weight:800; overflow:hidden; text-overflow:ellipsis;">{{ d.name }}</span><span style="flex-shrink:0; font-size:14px; font-weight:600; color:{{ theme.inkSoft }};">{{ d.count }}</span></span>
+          <span style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;"><span style="min-width:0; font-size:17px; font-weight:800; overflow:hidden; text-overflow:ellipsis;"><sc-if value="{{ d.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="color:{{ theme.gold }};">★ </span></sc-if>{{ d.name }}</span><span style="flex-shrink:0; font-size:14px; font-weight:600; color:{{ theme.inkSoft }};">{{ d.count }}</span></span>
           <span style="display:block; margin-top:6px; height:7px; border-radius:4px; background:{{ theme.track }}; overflow:hidden;"><span style="display:block; height:7px; border-radius:4px; width:{{ d.pct }}%; background:{{ theme.green }};"></span></span>
         </span>
       </button>
@@ -1530,7 +1530,7 @@ class Component extends DCLogic {
     const hasCards = this.state.cards.length > 0;
     const deckMenu = !this.state.deckMenuOpen ? [] : deckNames.map(n => {
       const inIt = inDeck(n), learned = inIt.filter(c => c.learned).length, on = n === plan.deck;
-      return { name: n, glyph: this.deckGlyph(n), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / inIt.length),
+      return { name: n, on, glyph: this.deckGlyph(n), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / inIt.length),
         pressed: on ? 'true' : 'false', bg: on ? theme.chip : 'transparent',
         onPick: () => { this.setState({deckMenuOpen:false}); if(!on) this.setLearningDeck(n); } };
     });
@@ -1546,7 +1546,7 @@ class Component extends DCLogic {
         canAdd: missing > 0, addLabel: partly ? `Add ${missing} missing` : 'Add deck', addTitle: partly ? `Add ${missing} missing to ${st.deck}` : `Add ${st.deck}`,
         onAdd: () => this.addStarter(st),
         canStudy: inDeck, studyTitle: `Study ${st.deck}`, onStudy: () => this.studyStarter(st),
-        status: missing === 0 ? (inDeck ? 'In your decks' : 'You have all of these') : `${st.words.length} words`,
+        status: st.deck === plan.deck && inDeck ? '★ Learning now' : missing === 0 ? (inDeck ? 'In your decks' : 'You have all of these') : `${st.words.length} words`,
         open, expanded: open ? 'true' : 'false', toggleLabel: open ? `Hide words` : `See words`,
         toggleTitle: `${open ? 'Hide' : 'See'} words in ${st.deck}`, listTitle: `${st.deck} words`,
         onToggle: () => this.setState({starterOpen: open ? null : st.deck}),
