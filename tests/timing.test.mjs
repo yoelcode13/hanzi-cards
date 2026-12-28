@@ -117,3 +117,17 @@ test('words that jumped too far are brought back; fine ones and ticked ones are 
   const ticked = old({ v: 2, interval: 21, learned: true, gotIt: true, due: now + 21 * T.DAY, beforeMark: { interval: 0, due: 1, gotIt: false } });
   T.updateOldCard(ticked, now); assert.ok(ticked.learned && ticked.interval === 21);
 });
+
+test('All decks: an even mix, a fixed list for the day, and decks that waited longest go first', () => {
+  const cards = ['A', 'B', 'C'].flatMap((deck, d) => [...Array(d ? 8 : 2)].map((_, i) => card({ deck, due: at(1, 8) + d * 100 + i })));
+  const saved = { day: 0, deck: T.ALL_DECKS, words: [], extra: [], reviews: 0 }, now = at(1);
+  const p = T.todayPlan(cards, 10, saved, now), of = (plan) => T.wordsOfToday(cards, plan).map(w => w.card.deck);
+  assert.equal(p.deck, T.ALL_DECKS);
+  assert.deepEqual(of(p), ['A', 'B', 'C', 'A', 'B', 'C', 'B', 'C', 'B', 'C']);
+  T.review(T.wordsOfToday(cards, p)[0].card, 'good', now + 1000);
+  assert.deepEqual(T.todayPlan(cards, 10, p.save, now + 2000).words, p.words);
+  const next = T.todayPlan(cards, 3, p.save, at(2));
+  assert.equal(of(next)[2], 'A');
+  assert.equal(T.pickCards(cards, p, now).held.length, 18 - 10);
+  assert.equal(T.todayPlan(cards, 10, { ...saved, deck: 'B' }, now).words.length, 9);   // its 8, plus the one started today
+});
