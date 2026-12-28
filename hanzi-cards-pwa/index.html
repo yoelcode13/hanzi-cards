@@ -96,7 +96,7 @@
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; font-size:14px; font-weight:700;">
         <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:5px; min-height:44px; padding:0; border:none; background:none; color:{{ theme.ink }}; font-size:14px; font-weight:700; cursor:pointer;">{{ todayCount }}<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate({{ todayTurn }}deg);"><path d="M2 4 L6 8 L10 4"></path></svg></button>
         <span style="color:{{ theme.inkSoft }};">{{ reviewsText }}</span>
-        <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ theme.seal }}; font-size:14px; font-weight:800; cursor:pointer;">{{ learnMoreLabel }}</button></sc-if>
+        <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ theme.inkSoft }}; font-size:14px; font-weight:800; cursor:pointer;">{{ learnMoreLabel }}</button></sc-if>
       </div>
       <sc-if value="{{ todayOpen }}" hint-placeholder-val="{{ false }}">
         <div style="padding:14px 16px; background:{{ theme.card }}; border-radius:16px;">
