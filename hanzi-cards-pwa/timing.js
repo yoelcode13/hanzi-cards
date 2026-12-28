@@ -142,69 +142,87 @@ export function linkCopies(cards){
 }
 
 // ---- What to study today ----
-// extra = { day, fresh, reviews }: what the user asked for on top, with "Learn 10 more" or "Keep reviewing".
-// newPerDay can be Infinity (no limit).
-export function todayPlan(cards, newPerDay, extra, now = Date.now()){
-  const today = dayStart(now);
-  const more = extra && extra.day === today ? extra : { fresh: 0, reviews: 0 };
-  const startedToday = new Set(), reviewedToday = new Set(), waiting = new Map();
-  for(const c of cards){
-    const log = c.reviewLog || [], n = log.length;
-    if(n && log[n - 1].ts >= today) (log[0].ts >= today ? startedToday : reviewedToday).add(wordKey(c));
-    else if(!c.suspended && !isNew(c) && c.due <= now) waiting.set(wordKey(c), c.due);
-  }
-  const paused = newPerDay !== Infinity && reviewedToday.size + waiting.size > PAUSE_NEW_AT;
-  const newLeft = Math.max(0, (paused ? 0 : newPerDay) + more.fresh - startedToday.size);
-  const reviewsLeft = Math.max(0, REVIEWS_PER_DAY + more.reviews - reviewedToday.size);
-  return { today, paused, newLeft, reviewsLeft, startedToday, reviewedToday, waiting };
+// Each day has one learning deck and a fixed list of new words from it. New words from anywhere else are
+// optional, and only show up when the user asks for more.
+// saved = { day, deck, words, extra, reviews }: words and extra hold word keys, in order.
+const firstTs = (c) => c.reviewLog && c.reviewLog.length ? c.reviewLog[0].ts : 0;
+const deckOf = (c) => c.deck || 'General';
+
+function pickLearningDeck(cards){   // when none is chosen yet: the deck they last started a word in
+  let best = null;
+  const open = new Set(cards.filter(c => isNew(c) && !c.suspended).map(deckOf));
+  for(const c of cards) if(firstTs(c) && open.has(deckOf(c)) && (!best || firstTs(c) > firstTs(best))) best = c;
+  return best ? deckOf(best) : open.size ? Array.from(open)[0] : cards.length ? deckOf(cards[0]) : '';
 }
 
-// The cards to show now from a pool (one deck or all), in order: reviews first, then new words.
+// New words, each once. Words people typed in themselves come first, then the learning deck.
+function newWords(pool, skip, learningDeck){
+  const found = new Map();
+  const rank = (c) => c.own ? 0 : deckOf(c) === learningDeck ? 1 : 2;
+  for(const c of pool.filter(c => isNew(c) && !c.suspended).sort((a, b) => rank(a) - rank(b) || a.due - b.due)){
+    const key = wordKey(c);
+    if(!skip.has(key) && !found.has(key)) found.set(key, c);
+  }
+  return found;
+}
+
+export function todayPlan(cards, newPerDay, saved, now = Date.now()){
+  const today = dayStart(now), same = !!saved && saved.day === today;
+  const startedToday = new Map(), reviewedToday = new Set(), waiting = new Set(), all = new Set();
+  for(const c of cards){
+    const log = c.reviewLog || [], n = log.length, key = wordKey(c);
+    all.add(key);
+    if(n && log[n - 1].ts >= today){ if(log[0].ts >= today) startedToday.set(key, log[0].ts); else reviewedToday.add(key); }
+    else if(!c.suspended && !isNew(c) && c.due <= now) waiting.add(key);
+  }
+  const paused = newPerDay !== Infinity && reviewedToday.size + waiting.size > PAUSE_NEW_AT;
+  const deck = saved && cards.some(c => deckOf(c) === saved.deck) ? saved.deck : pickLearningDeck(cards);
+  const extra = same ? saved.extra.filter(k => all.has(k)) : [];
+  const open = newWords(cards.filter(c => deckOf(c) === deck), new Set(extra), deck);
+
+  // Words already started keep their place. The rest come from the learning deck.
+  let words = same ? saved.words.filter(k => startedToday.has(k) || open.has(k))
+    : Array.from(startedToday.keys()).sort((a, b) => startedToday.get(a) - startedToday.get(b)).slice(0, newPerDay);
+  let room = newPerDay - words.filter(k => startedToday.has(k)).length;
+  words = words.filter(k => startedToday.has(k) || room-- > 0);
+  const listed = new Set(words);
+  if(!paused) for(const k of open.keys()){ if(words.length >= newPerDay) break; if(!listed.has(k)) words.push(k); }
+
+  const reviews = same ? saved.reviews || 0 : 0;
+  const reviewsLeft = Math.max(0, REVIEWS_PER_DAY + reviews - reviewedToday.size);
+  return { today, deck, paused, words, extra, reviewsLeft, startedToday, reviewedToday, save: { day: today, deck, words, extra, reviews } };
+}
+
+// The cards to show now from a pool (one deck or all), in order: reviews first, then today's new words,
+// then any extra ones they asked for.
 export function pickCards(pool, plan, now = Date.now()){
-  const used = new Set(), again = [], reviews = [], fresh = [];
+  const used = new Set(), again = [], reviews = [], fresh = new Map();
+  const place = new Map(plan.words.concat(plan.extra).map((k, i) => [k, i]));
   const byDue = pool.filter(c => !c.suspended && c.due <= now).sort((a, b) => a.due - b.due);
   for(const c of byDue){
     const key = wordKey(c);
     if(used.has(key)) continue;
     used.add(key);
-    if(isNew(c)) fresh.push(c);
+    if(isNew(c)){ if(place.has(key)) fresh.set(key, c); }
     else if(plan.startedToday.has(key) || plan.reviewedToday.has(key)) again.push(c);
     else reviews.push(c);
   }
-  // Words people typed in themselves come first. After that, decks take turns. Words already started
-  // today count as a deck's turn, so the rest of today's list stays the same as you work through it.
-  const own = fresh.filter(c => c.own), deckOf = (c) => c.deck || 'General';
-  const order = Array.from(new Set(pool.map(deckOf))), turn = new Map(), seen = new Set();
-  for(const c of pool){
-    const key = wordKey(c);
-    if(c.own || seen.has(key) || !plan.startedToday.has(key)) continue;
-    seen.add(key);
-    turn.set(deckOf(c), (turn.get(deckOf(c)) || 0) + 1);
-  }
-  const turns = fresh.filter(c => !c.own).map(c => {
-    const deck = deckOf(c), round = turn.get(deck) || 0;
-    turn.set(deck, round + 1);
-    return { c, round, place: order.indexOf(deck) };
-  }).sort((a, b) => a.round - b.round || a.place - b.place).map(x => x.c);
-  const next = own.concat(turns).slice(0, plan.newLeft);
+  const next = Array.from(fresh.keys()).sort((a, b) => place.get(a) - place.get(b)).map(k => fresh.get(k));
   return {
     cards: again.concat(reviews.slice(0, plan.reviewsLeft), next),
-    fresh: next,
     reviewsHeld: Math.max(0, reviews.length - plan.reviewsLeft),
-    newHeld: Math.max(0, fresh.length - plan.newLeft)
+    held: Array.from(newWords(pool, place, plan.deck).keys())   // new words they could still ask for
   };
 }
 
-// Today's new words, in order: the ones already started (from any deck), then the ones still to come.
-export function wordsOfToday(cards, plan, next){
-  const started = new Map();
-  for(const c of cards){
-    const key = wordKey(c), log = c.reviewLog || [];
-    if(log.length && plan.startedToday.has(key) && !started.has(key)) started.set(key, c);
-  }
-  return Array.from(started.values()).sort((a, b) => a.reviewLog[0].ts - b.reviewLog[0].ts)
-    .map(c => ({ card: c, state: c.interval > 0 ? 'done' : 'again' }))
-    .concat(next.map(c => ({ card: c, state: 'next' })));
+// Today's list with how each word is going.
+export function wordsOfToday(cards, plan){
+  const byKey = new Map();
+  for(const c of cards){ const k = wordKey(c); if(!byKey.has(k) || deckOf(c) === plan.deck) byKey.set(k, c); }
+  return plan.words.filter(k => byKey.has(k)).map(k => {
+    const card = byKey.get(k);
+    return { key: k, card, state: !plan.startedToday.has(k) ? 'next' : card.interval > 0 ? 'done' : 'again' };
+  });
 }
 
 // ---- Labels ----
