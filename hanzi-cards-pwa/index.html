@@ -233,47 +233,57 @@
   </sc-if>
 
   <sc-if value="{{ isLearn }}" hint-placeholder-val="{{ false }}">
-  <section>
-    <input type="text" value="{{ learnSearchTerm }}" onChange="{{ onLearnSearchChange }}" placeholder="Search hanzi, pinyin, or meaning…" style="font-family:inherit; width:100%; margin-bottom:22px; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14.5px;">
-    <div style="display:flex; flex-direction:column; align-items:center; min-height:480px; justify-content:center;">
-      <sc-if value="{{ hasLearnCard }}" hint-placeholder-val="{{ true }}">
-      <div style="width:100%; max-width:440px;">
-        <div style="perspective:1600px; width:100%;">
-          <div class="flip-card" onClick="{{ onFlipLearnCard }}" style="position:relative; width:100%; aspect-ratio:3/3.6; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:transform 0.5s cubic-bezier(.4,.2,.2,1); cursor:pointer; transform:{{ learnFlipTransform }};">
-            <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnFrontVisibility }}; border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-            <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
-              <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.hanziFontSize }}; line-height:1.3; color:{{ theme.ink }};">{{ learnCard.hanzi }}</div>
-              <div style="margin-top:22px;  font-size:13px; color:{{ theme.inkFaint }};">Tap to reveal</div>
-            </div>
-            <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
-              <button onClick="{{ onSayLearn }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }};  font-size:13px;">Say it</button>
-            <button onClick="{{ onSpeakLearn }}" title="{{ learnCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
-              <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ learnCard.hanzi }}</div>
-              <div style="font-size:24px; color:{{ theme.seal }}; margin-bottom:8px;">{{ learnCard.pinyin }}</div>
-              <div style="font-size:19px; color:{{ theme.ink }}; max-width:300px;">{{ learnCard.meaning }}</div>
-              <sc-if value="{{ learnCard.hasLiteral }}" hint-placeholder-val="{{ false }}">
-                <div style=" font-size:13px; color:{{ theme.inkFaint }}; margin-top:10px; max-width:300px;">{{ learnCard.literal }}</div>
+  <section class="study">
+    <div style="display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; font-size:15px; font-weight:700;"><h2 style="margin:0; min-width:0; font-size:17px; line-height:1.3; font-weight:800;">{{ practiceTitle }}</h2><span style="flex-shrink:0; color:{{ theme.inkSoft }};">{{ learnPositionText }}</span></div>
+    <sc-if value="{{ hasLearnCard }}" hint-placeholder-val="{{ true }}">
+      <div class="study-card" style="display:flex; perspective:1600px;">
+        <div class="flip-card" onClick="{{ onFlipLearnCard }}" style="position:relative; flex:1; display:grid; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:{{ learnFlipTransition }}; cursor:pointer; transform:{{ learnFlipTransform }};">
+          <div style="grid-area:1/1; min-width:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnFrontVisibility }}; border-radius:20px; background:{{ theme.card }}; display:flex; flex-direction:column; align-items:center; padding:18px; text-align:center;">
+            <span style="min-height:29px;"></span>
+            <div lang="zh-CN" style="margin:auto; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.hanziFontSize }}; line-height:1.25; padding-bottom:29px;">{{ learnCard.hanzi }}</div>
+          </div>
+          <div style="grid-area:1/1; min-width:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ learnBackVisibility }}; transform:rotateY(180deg); border-radius:20px; background:{{ theme.card }}; display:flex; flex-direction:column; align-items:center; padding:18px; text-align:center;">
+            <span style="min-height:29px;"></span>
+            <div style="margin:auto; padding:10px 0 0; max-width:100%;">
+              <sc-if value="{{ learnCard.split }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex; justify-content:center; gap:{{ learnCard.gap }}px;">
+                  <sc-for list="{{ learnCard.chars }}" as="c" hint-placeholder-count="2">
+                    <div style="flex:0 1 {{ learnCard.col }}px; min-width:0; display:flex; flex-direction:column; align-items:center;">
+                      <span lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.charSize }}; line-height:1.2;">{{ c.h }}</span>
+                      <span style="margin-top:4px; font-size:{{ learnCard.pinyinSize }}; font-weight:700; color:{{ theme.seal }}; white-space:nowrap;">{{ c.p }}</span>
+                      <sc-if value="{{ c.m }}" hint-placeholder-val="{{ false }}"><span style="margin-top:7px; padding:4px 9px; border-radius:8px; background:{{ theme.chip }}; color:{{ theme.inkSoft }}; font-size:14px; line-height:1.25; font-weight:700;">{{ c.m }}</span></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
               </sc-if>
+              <sc-if value="{{ learnCard.whole }}" hint-placeholder-val="{{ false }}">
+                <div lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ learnCard.wholeSize }}; line-height:1.25;">{{ learnCard.hanzi }}</div>
+                <div style="margin-top:6px; font-size:21px; line-height:1.35; font-weight:700; color:{{ theme.seal }};">{{ learnCard.pinyin }}</div>
+              </sc-if>
+              <div style="margin-top:20px; font-size:{{ learnCard.meaningSize }}; line-height:1.25; font-weight:800;">{{ learnCard.meaning }}</div>
+              <sc-if value="{{ learnCard.literalLine }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px; font-size:15px; line-height:1.4; font-weight:600; color:{{ theme.inkSoft }};">{{ learnCard.literalLine }}</div></sc-if>
+            </div>
+            <div class="say-row" style="align-self:stretch; display:flex; gap:10px;">
+              <button type="button" onClick="{{ onSayLearn }}" title="Say it and compare your tones" style="flex:1; min-height:56px; display:flex; align-items:center; justify-content:center; gap:10px; border:none; border-radius:16px; background:{{ theme.say }}; color:#FFFFFF; font-size:19px; font-weight:800; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 3 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 9 11 V6 A3 3 0 0 1 12 3 Z M5 11 A7 7 0 0 0 19 11 M12 18 V21"></path></svg>Say it</button>
+              <button type="button" onClick="{{ onSpeakLearn }}" aria-label="{{ learnCard.speakTitle }}" title="{{ learnCard.speakTitle }}" style="width:58px; min-height:56px; display:flex; align-items:center; justify-content:center; padding:0; border:none; border-radius:16px; background:#FFD071; color:#3A2420; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M4 9 V15 H8 L13 19 V5 L8 9 Z M16.5 9 A4 4 0 0 1 16.5 15"></path></svg></button>
             </div>
           </div>
         </div>
-        <div style="display:flex; align-items:center; justify-content:center; gap:24px; width:100%; margin-top:28px;">
-          <button onClick="{{ onLearnPrev }}" disabled="{{ learnPrevDisabled }}" style="background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:50%; width:46px; height:46px; cursor:pointer; color:{{ theme.inkSoft }}; font-size:18px;">←</button>
-          <button onClick="{{ onToggleLearnMark }}" title="{{ learnMarkTitle }}" style="background:{{ learnMarkBg }}; border:2px solid {{ learnMarkBorder }}; border-radius:50%; width:58px; height:58px; cursor:pointer; color:{{ learnMarkColor }}; font-size:22px;">✓</button>
-          <button onClick="{{ onLearnNext }}" disabled="{{ learnNextDisabled }}" style="background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:50%; width:46px; height:46px; cursor:pointer; color:{{ theme.inkSoft }}; font-size:18px;">→</button>
-        </div>
-        <div style="margin-top:14px;  font-size:13px; color:{{ theme.inkFaint }}; text-align:center;">{{ learnPositionText }}</div>
-        <div style="margin-top:6px;  font-size:13px; color:{{ theme.inkFaint }}; text-align:center;">space to flip · ← → to move · ♪ to hear it</div>
       </div>
-      </sc-if>
+      <div style="display:flex; align-items:center; justify-content:center; gap:24px; margin-top:12px;">
+        <button type="button" aria-label="Previous word" onClick="{{ onLearnPrev }}" disabled="{{ learnPrevDisabled }}" style="width:50px; height:50px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; border:none; background:{{ theme.card }}; color:{{ theme.inkSoft }}; font-size:19px;">←</button>
+        <button type="button" onClick="{{ onToggleLearnMark }}" title="{{ learnMarkTitle }}" aria-label="{{ learnMarkTitle }}" style="width:56px; height:56px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; border:2px solid {{ learnMarkBorder }}; background:{{ learnMarkBg }}; color:{{ learnMarkColor }}; font-size:22px;">✓</button>
+        <button type="button" aria-label="Next word" onClick="{{ onLearnNext }}" disabled="{{ learnNextDisabled }}" style="width:50px; height:50px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; border:none; background:{{ theme.card }}; color:{{ theme.inkSoft }}; font-size:19px;">→</button>
+      </div>
+      <p class="keys" style="margin:12px 0 0; font-size:13px; font-weight:600; color:{{ theme.inkSoft }}; text-align:center;">Space to flip, ← → to move</p>
+    </sc-if>
       <sc-if value="{{ noLearnCard }}" hint-placeholder-val="{{ false }}">
-        <div style="text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
+        <div style="margin:auto; padding:24px 0; text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
           <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">{{ learnEmptyGlyph }}</span>
           <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">{{ learnEmptyTitle }}</h2>
           <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ learnEmptyText }}</p>
         </div>
       </sc-if>
-    </div>
   </section>
   </sc-if>
 
@@ -590,7 +600,7 @@ class Component extends DCLogic {
       queue:[], qIndex:0, isFlipped:false,
       editingId:null, editDraft:null,
       searchTerm:'', includeFilter:'all',
-      learnSearchTerm:'', learnBaseList:[], learnList:[], learnIndex:0, learnFlipped:false,
+      practiceTitle:'', learnBaseList:[], learnList:[], learnIndex:0, learnFlipped:false,
       addForm:{hanzi:'',pinyin:'',meaning:'',literal:'',deck:''},
       suggestItemsRaw:[], activeSuggestIndex:-1, suggestVisible:false,
       englishMatches:[], englishStatus:'',
@@ -960,7 +970,7 @@ class Component extends DCLogic {
 
   setView = (view) => {
     window.scrollTo(0, 0);
-    this.setState({view, deckMenuOpen:false, progress:'main', statsCardId:null, statsSearchTerm:'', editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
+    this.setState({view, practiceTitle:'', deckMenuOpen:false, progress:'main', statsCardId:null, statsSearchTerm:'', editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -987,27 +997,18 @@ class Component extends DCLogic {
   };
 
   // ---- Learn mode ----
+  // Practice follows the learning deck shown at the top of Study.
   buildLearnList(){
-    const learnBaseList = this.cardsInCurrentDeck().filter(c => c.gotIt || c.learned);
+    const deck = this.state.cards.length ? this.plan().deck : '';
+    const learnBaseList = this.state.cards.filter(c => (c.deck || 'General') === deck && (c.gotIt || c.learned));
     for(let i = learnBaseList.length - 1; i > 0; i--){
       const j = Math.floor(Math.random() * (i + 1));
       [learnBaseList[i], learnBaseList[j]] = [learnBaseList[j], learnBaseList[i]];
     }
-    this.setState({learnBaseList}, () => this.applyLearnSearch());
+    this.setState({learnBaseList}, () => this.showLearnList());
   }
 
-  applyLearnSearch(){
-    const d = this.data;
-    const f = this.state.learnSearchTerm.trim().toLowerCase();
-    const fCompact = d.tonelessCompact(this.state.learnSearchTerm);
-    const learnList = !f ? this.state.learnBaseList.slice() : this.state.learnBaseList.filter(c =>
-      c.hanzi.includes(f) || c.meaning.toLowerCase().includes(f) || d.tonelessCompact(c.pinyin).includes(fCompact));
-    this.setState({learnList, learnIndex:0, learnFlipped:false});
-  }
-
-  onLearnSearchChange = (e) => {
-    this.setState({learnSearchTerm: e.target.value}, () => this.applyLearnSearch());
-  };
+  showLearnList(){ this.setState(st => ({learnList: st.learnBaseList.slice(), learnIndex:0, learnFlipped:false})); }
 
   currentLearnCard(){
     const { learnList, learnIndex } = this.state;
@@ -1048,7 +1049,7 @@ class Component extends DCLogic {
   // Opens Practice with just these cards.
   practiceCards(list){
     this.setView('learn');
-    this.setState({learnBaseList: list, learnSearchTerm:''}, () => this.applyLearnSearch());
+    this.setState({learnBaseList: list, practiceTitle:'Tricky words'}, () => this.showLearnList());
   }
   // One entry per word, with how often it was missed and its score (Good and Easy count as right).
   wordStats(){
@@ -1447,7 +1448,7 @@ class Component extends DCLogic {
         navItems:[], subnavItems:[], showSubnav:false, showDeckFilter:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningGlyph:'', dashes:[], dashLabel:'', reviewsText:'', onlyDeck:'', onStudyAll:()=>{}, canMakeLearning:false, onMakeLearning:()=>{}, notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', learningDeck:'', onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
-        onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
+        onDeckChange:()=>{}, hasLearnCard:false, practiceTitle:'', learnFlipTransition:'none', learnCard:null, learnFlipped:false,
         onFlipLearnCard:()=>{}, learnPrevDisabled:true, learnNextDisabled:true, onLearnPrev:()=>{}, onLearnNext:()=>{},
         learnMarkBg:theme.card, learnMarkBorder:theme.rule, learnMarkColor:theme.inkFaint, learnMarkTitle:'', onToggleLearnMark:()=>{},
         learnPositionText:'', learnEmptyGlyph:'卡', learnEmptyTitle:'', learnEmptyText:'', searchTerm:'', onSearchChange:()=>{},
@@ -1552,10 +1553,8 @@ class Component extends DCLogic {
     // Learn
     const learnCard = this.currentLearnCard();
     const learnCardVal = learnCard ? {
-      hanzi: learnCard.hanzi, pinyin: learnCard.pinyin, meaning: learnCard.meaning,
-      hanziFontSize: this.hanziFontSize(learnCard.hanzi),
-      literal: this.getLiteral(learnCard), hasLiteral: !!this.getLiteral(learnCard),
-      speakTitle: this.speakTitle(learnCard.hanzi)
+      hanzi: learnCard.hanzi, pinyin: learnCard.pinyin, meaning: learnCard.meaning, ...this.cardLayout(learnCard),
+      hanziFontSize: this.hanziFontSize(learnCard.hanzi), speakTitle: this.speakTitle(learnCard.hanzi)
     } : null;
 
     // Browse
@@ -1615,7 +1614,6 @@ class Component extends DCLogic {
     const literalComputed = d.literalBreakdown(this.state.addForm.hanzi.trim());
     const literalHintText = (literalComputed && !this.state.addForm.literal.trim()) ? `Suggested: ${literalComputed} — click to use` : '';
 
-    const learnEmptyHasSearch = this.state.learnSearchTerm.trim() !== '';
 
     // Progress
     const onProgress = view === 'stats', sub = this.state.progress;
@@ -1695,7 +1693,7 @@ class Component extends DCLogic {
       wordsEmpty: wordList.length ? '' : this.state.statsSearchTerm.trim() ? 'No words match that.' : wordTab === 'new' ? "You've started every word." : 'Answer some cards in Study and your scores will show up here.',
       onOpenWords: () => this.openProgress('words'), onOpenSettings: () => this.openProgress('settings'), onPracticeTricky: () => this.practiceCards(tricky.map(w => w.card)), limitItems,
       canGoBack: onProgress && sub !== 'main', onGoBack: () => this.openProgress(sub === 'word' && this.state.wordFrom === 'words' ? 'words' : 'main'),
-      navItems, subnavItems, showSubnav: group === 'decks', showDeckFilter: hasCards && (view === 'browse' || view === 'learn'),
+      navItems, subnavItems, showSubnav: group === 'decks', showDeckFilter: hasCards && view === 'browse',
       showDeckSwitch: view === 'review' && hasCards, pageTitle: group === 'progress' ? { main:'Progress', words:'All words', word:'Word stats', settings:'Settings' }[sub] : group === 'decks' ? 'Decks' : hasCards ? '' : 'Study',
       deckMenuOpen: this.state.deckMenuOpen, deckMenu, onToggleDeckMenu: this.onToggleDeckMenu, deckSwitchLabel: `Learning deck: ${plan.deck}. Change deck`,
       learningGlyph: hasCards ? this.deckGlyph(plan.deck) : '',
@@ -1746,7 +1744,7 @@ class Component extends DCLogic {
       rateOptions,
       particles: this.state.particles, sealShow: this.state.sealShow,
 
-      learnSearchTerm: this.state.learnSearchTerm, onLearnSearchChange: this.onLearnSearchChange,
+      practiceTitle: this.state.practiceTitle || (hasCards ? `${this.deckGlyph(plan.deck)} ${plan.deck}` : ''), learnFlipTransition: 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
       hasLearnCard: !!learnCard, noLearnCard: !learnCard, learnCard: learnCardVal, learnFlipped: this.state.learnFlipped,
       learnFlipTransform: this.state.learnFlipped ? 'rotateY(180deg)' : 'none',
       learnFrontVisibility: this.state.learnFlipped ? 'hidden' : 'visible',
@@ -1759,10 +1757,9 @@ class Component extends DCLogic {
       learnMarkColor: learnCard && learnCard.learned ? theme.card : theme.inkFaint,
       learnMarkTitle: learnCard && learnCard.learned ? 'Learned. Tap to keep practising it' : 'I know this. Check again in 21 days',
       onToggleLearnMark: this.toggleLearnMark,
-      learnPositionText: this.state.learnList.length ? `${learnCard && learnCard.learned ? '✓ learned' : 'learning'} · ${this.state.learnIndex+1} / ${this.state.learnList.length}` : '',
-      learnEmptyGlyph: learnEmptyHasSearch ? '空' : '卡',
-      learnEmptyTitle: learnEmptyHasSearch ? 'No matches' : 'Nothing to flip through yet',
-      learnEmptyText: learnEmptyHasSearch ? `No words match "${this.state.learnSearchTerm}". Try a different search.` : "Words show up here once you've got them right in Study. Flipping through them is extra practice and doesn't change when they come back.",
+      learnPositionText: this.state.learnList.length ? `${this.state.learnIndex+1} of ${this.state.learnList.length}` : '',
+      learnEmptyGlyph: '卡', learnEmptyTitle: 'Nothing to practice yet',
+      learnEmptyText: `${hasCards ? `Words from ${plan.deck}` : 'Words'} show up here once you've got them right in Study. Practicing is extra and doesn't change when they come back.`,
 
       searchTerm: this.state.searchTerm, onSearchChange: this.onSearchChange,
       includeFilter: this.state.includeFilter, onIncludeFilterChange: this.onIncludeFilterChange,
