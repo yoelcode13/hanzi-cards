@@ -665,8 +665,9 @@ class Component extends DCLogic {
     this.setState({isFlipped:false}, () => this.buildQueue());
   }
   onToggleDeckMenu = () => this.setState(s => ({deckMenuOpen: !s.deckMenuOpen}));
-  // Each deck's picture (deck-pics.js): yellow on red in Decks, red on yellow in Study. Decks you made share one.
-  deckPic(name, tile){ return `url("${window.deckPic(name, tile)}") center / cover no-repeat`; }
+  // Each deck's picture (deck-pics.js): yellow on red in Study; on the Decks pages, white on light pink by day and on dark red at night.
+  // Decks you made share one.
+  deckPic(name, look = this.state.darkMode ? 'night' : 'day'){ return `url("${window.deckPic(name, look)}") center / cover no-repeat`; }
   // How the answer side is laid out: each character over its own pinyin and meaning when they line up one to one.
   cardLayout(card){
     const chars = Array.from(card.hanzi), n = chars.length, syl = card.pinyin.trim().split(/\s+/);
@@ -1296,7 +1297,7 @@ class Component extends DCLogic {
     const countCards = n => n === 1 ? '1 card' : `${n} cards`;
     const deletedDeck = this.state.deletedDeck;
     const deckChips = view0 !== 'browse' ? [] : ['All'].concat(plan.deck && plan.deck !== 'All' && deckNames.includes(plan.deck) ? [plan.deck] : [], deckNames.filter(n => n !== plan.deck)).map(n => ({
-      name: `${n === plan.deck ? '★ ' : ''}${n === 'All' ? 'All decks' : n}`, pic: this.deckPic(n, 'red'), pressed: n === deckName ? 'true' : 'false',
+      name: `${n === plan.deck ? '★ ' : ''}${n === 'All' ? 'All decks' : n}`, pic: this.deckPic(n), pressed: n === deckName ? 'true' : 'false',
       line: n === deckName ? theme.seal : 'transparent', onPick: () => this.showDeckWords(n) }));
 
     const view = this.state.view, group = view === 'review' ? 'study' : view === 'stats' ? 'progress' : 'decks';
@@ -1314,7 +1315,7 @@ class Component extends DCLogic {
     const uniqueWords = () => Array.from(new Map(this.state.cards.map(c => [d.wordKey(c), c])).values());
     const deckMenu = !this.state.deckMenuOpen ? [] : (deckNames.length > 1 || plan.deck === 'All' ? ['All'] : []).concat(deckNames).map(n => {
       const inIt = n === 'All' ? uniqueWords() : inDeck(n), learned = inIt.filter(c => c.learned).length, on = n === plan.deck;
-      return { name: n === 'All' ? 'All decks' : n, on, pic: this.deckPic(n, 'yellow'), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / Math.max(1, inIt.length)),
+      return { name: n === 'All' ? 'All decks' : n, on, pic: this.deckPic(n, 'study'), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / Math.max(1, inIt.length)),
         pressed: on ? 'true' : 'false', bg: on ? theme.chip : 'transparent',
         onPick: () => { this.setState({deckMenuOpen:false}); if(!on) this.setLearningDeck(n); } };
     });
@@ -1326,7 +1327,7 @@ class Component extends DCLogic {
       const inDeck = this.state.cards.some(c => c.deck === st.deck);
       const partly = missing > 0 && inDeck;
       return {
-        pic: this.deckPic(st.deck, 'red'), deck: st.deck, about: st.about,
+        pic: this.deckPic(st.deck), deck: st.deck, about: st.about,
         canAdd: missing > 0, addLabel: partly ? `Add ${missing} missing` : 'Add deck', addTitle: partly ? `Add ${missing} missing to ${st.deck}` : `Add ${st.deck}`,
         onAdd: () => this.addStarter(st),
         quickAdd: missing > 0 && !inDeck, canLearn: inDeck && st.deck !== plan.deck, onLearn: () => this.learnStarter(st),
@@ -1517,7 +1518,7 @@ class Component extends DCLogic {
       navItems, subnavItems, showSubnav: group === 'decks', 
       showDeckSwitch: view === 'review' && hasCards, pageTitle: group === 'progress' ? { main:'Progress', words:'All words', word:'Word stats', settings:'Settings' }[sub] : group === 'decks' ? 'Decks' : hasCards ? '' : 'Study',
       deckMenuOpen: this.state.deckMenuOpen, deckMenu, onToggleDeckMenu: this.onToggleDeckMenu, deckSwitchLabel: `Learning deck: ${learningName}. Change deck`,
-      learningPic: hasCards ? this.deckPic(plan.deck, 'yellow') : '',
+      learningPic: hasCards ? this.deckPic(plan.deck, 'study') : '',
       dashes, dashLabel: `${newDone} of ${newTotal} new words done`, reviewsText: reviewsNow === 1 ? '1 review' : `${reviewsNow} reviews`,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
       canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
@@ -1561,7 +1562,7 @@ class Component extends DCLogic {
       rateOptions,
       particles: this.state.particles, sealShow: this.state.sealShow,
 
-      practiceTitle: this.state.practiceTitle || (hasCards ? learningName : ''), practicePic: this.state.practiceTitle || !hasCards ? '' : this.deckPic(plan.deck, 'red'),
+      practiceTitle: this.state.practiceTitle || (hasCards ? learningName : ''), practicePic: this.state.practiceTitle || !hasCards ? '' : this.deckPic(plan.deck),
       learnPrevFade: this.state.learnIndex === 0 ? 0.45 : 1, learnNextFade: this.state.learnIndex >= this.state.learnList.length - 1 ? 0.45 : 1, learnFlipTransition: 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
       hasLearnCard: !!learnCard, noLearnCard: !learnCard, learnCard: learnCardVal, learnFlipped: this.state.learnFlipped,
       learnFlipTransform: this.state.learnFlipped ? 'rotateY(180deg)' : 'none',
@@ -1585,7 +1586,7 @@ class Component extends DCLogic {
       newCard, detailsOpen: this.state.detailsOpen, onToggleDetails: this.onToggleDetails, detailsLabel: this.state.detailsOpen ? 'Hide the details' : newCard ? 'Edit the details' : 'Write it myself',
       addHint: this.state.englishStatus || (af.meaning.trim() ? "Here's your match." : 'Type it in English and pick the match.'),
       addNewDeck: this.state.addNewDeck, addDeckValue: this.state.addNewDeck ? '+new' : af.deck || 'General', addDeckName: this.state.addNewDeck ? 'New deck' : af.deck || 'General',
-      addDeckPic: this.deckPic(this.state.addNewDeck ? '' : af.deck || 'General', 'red'), onAddDeckPick: this.onAddDeckPick,
+      addDeckPic: this.deckPic(this.state.addNewDeck ? '' : af.deck || 'General'), onAddDeckPick: this.onAddDeckPick,
       addDeckOptions: addDecks.map(n => ({ value:n, label:n })).concat({ value:'+new', label:'New deck…' }),
       addForm: this.state.addForm, onHanziInput: this.onHanziInput, onMeaningInput: this.onMeaningInput,
       onLiteralInput: this.onLiteralInput, onDeckInput: this.onDeckInput, onPinyinInput: this.onPinyinInput,
