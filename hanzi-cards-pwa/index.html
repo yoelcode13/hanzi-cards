@@ -126,6 +126,28 @@
     </div>
   </sc-if>
 
+  <sc-if value="{{ showToday }}" hint-placeholder-val="{{ false }}">
+  <div style="max-width:440px; margin:-10px auto 22px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:8px; min-height:44px; padding:0; background:none; border:none; cursor:pointer; color:{{ theme.ink }}; font-family:'Source Serif 4',serif; font-size:15px; text-align:left;">
+        <span><b style="font-weight:600;">New words today</b> <span style="color:{{ theme.inkSoft }};">{{ todayCount }}</span></span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform:rotate({{ todayTurn }}deg); transition:transform 0.15s ease;"><path d="M2 4 L6 8 L10 4"></path></svg>
+      </button>
+      <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="flex-shrink:0; white-space:nowrap; min-height:44px; padding:0 16px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.seal }}; color:{{ theme.seal }}; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600;">{{ learnMoreLabel }}</button></sc-if>
+    </div>
+    <sc-if value="{{ todayOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:8px; padding:14px 16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <sc-for list="{{ todayWords }}" as="w" hint-placeholder-count="0">
+            <span title="{{ w.title }}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:16px; border:1px {{ w.line }} {{ w.border }}; background:{{ w.bg }}; color:{{ w.color }}; font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:17px; font-weight:700;">{{ w.hanzi }}<span style="font-size:13px;">{{ w.mark }}</span></span>
+          </sc-for>
+        </div>
+        <p style="margin:12px 0 0; font-size:13.5px; line-height:1.5; color:{{ theme.inkSoft }};">{{ todayNote }}</p>
+      </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
   <sc-if value="{{ isReview }}" hint-placeholder-val="{{ true }}">
   <section style="display:flex; flex-direction:column; align-items:center; min-height:480px; justify-content:center; position:relative;">
     <sc-if value="{{ hasReviewCard }}" hint-placeholder-val="{{ true }}">
@@ -133,12 +155,14 @@
       <div style="perspective:1600px; width:100%;">
         <div class="flip-card" onClick="{{ onFlipCard }}" style="position:relative; width:100%; aspect-ratio:3/3.6; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:{{ reviewFlipTransition }}; cursor:pointer; transform:{{ reviewFlipTransform }};">
           <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewFrontVisibility }}; border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}, 0 2px 10px -2px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
+            <div style="position:absolute; top:16px; left:16px; height:36px; display:flex; align-items:center; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600; color:{{ reviewCard.tagColor }};">{{ reviewCard.tag }}</div>
             <button onClick="{{ onSpeakReview }}" title="{{ reviewCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
             <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:{{ reviewCard.hanziFontSize }}; line-height:1.3; color:{{ theme.ink }}; letter-spacing:0.02em;">{{ reviewCard.hanzi }}</div>
             <div style="margin-top:22px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:{{ theme.inkFaint }};">Tap to reveal</div>
           </div>
           <div style="position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; visibility:{{ reviewBackVisibility }}; transform:rotateY(180deg); border-radius:16px; background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; box-shadow:0 20px 44px -14px {{ theme.shadow }}, 0 2px 10px -2px {{ theme.shadow }}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; text-align:center;">
             <button onClick="{{ onSayReview }}" title="Say it and compare your tones" style="position:absolute; top:16px; right:62px; background:none; border:1px solid {{ theme.rule }}; border-radius:18px; height:36px; padding:0 14px; cursor:pointer; color:{{ theme.seal }}; font-family:'JetBrains Mono',monospace; font-size:11px;">Say it</button>
+            <div style="position:absolute; top:16px; left:16px; height:36px; display:flex; align-items:center; font-family:'Source Serif 4',serif; font-size:14px; font-weight:600; color:{{ reviewCard.tagColor }};">{{ reviewCard.tag }}</div>
             <button onClick="{{ onSpeakReview }}" title="{{ reviewCard.speakTitle }}" style="position:absolute; top:16px; right:16px; background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{ theme.seal }}; font-size:15px;">♪</button>
             <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:46px; color:{{ theme.ink }}; margin-bottom:14px;">{{ reviewCard.hanzi }}</div>
             <svg width="64" height="10" viewBox="0 0 64 10" style="margin:8px 0 12px; opacity:0.6;"><path d="M2 6 Q 16 2, 32 5 T 62 4" fill="none" stroke="{{ theme.seal }}" stroke-width="2.4" stroke-linecap="round"></path></svg>
@@ -177,7 +201,7 @@
         </sc-if>
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;">
           <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
-          <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Learn 10 more</button></sc-if>
+          <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">{{ learnMoreLabel }}</button></sc-if>
         </div>
       </div>
     </sc-if>
@@ -561,7 +585,7 @@ class Component extends DCLogic {
       confirmDeckDelete:false, deletedDeck:null,
       backupMsg:'', restorePending:null, canUndoRestore:false, lastBackup:'',
       starterMsg:'', starterOpen:null,
-      newPerDay:10, extra:null,
+      newPerDay:10, extra:null, todayOpen:false,
       formMsg:'', formMsgColor:'',
       particles:[], sealShow:false, tick:0
     };
@@ -752,16 +776,17 @@ class Component extends DCLogic {
     if(queue.length !== this.state.queue.length || queue.some((id, i) => id !== this.state.queue[i])) this.setState({queue});
   }
 
-  // "Learn 10 more" and "Keep reviewing" add to today only.
+  // "Learn 10 more" and "Keep reviewing" add to today only. New words come from the deck that is open.
   addExtra(kind){
     const p = this.plan(), d = this.data, old = this.state.extra;
     const extra = old && old.day === p.today ? {...old} : { day: p.today, fresh: 0, reviews: 0 };
-    if(kind === 'fresh') extra.fresh = p.startedToday.size + p.newLeft + 10 - (p.paused ? 0 : this.state.newPerDay);
+    if(kind === 'fresh') extra.fresh = p.startedToday.size + p.newLeft + Math.min(10, this.pickToday().newHeld) - (p.paused ? 0 : this.state.newPerDay);
     else extra.reviews = p.reviewedToday.size + p.reviewsLeft + 30 - d.REVIEWS_PER_DAY;
     d.Store.set('extraToday', JSON.stringify(extra));
-    this.setState({extra}, () => this.buildQueue());
+    this.setState({extra}, () => this.syncQueueWithNewlyDue());   // keeps the card you're on
   }
   onLearnMore = () => this.addExtra('fresh');
+  onToggleToday = () => this.setState(s => ({todayOpen: !s.todayOpen}));
   onKeepReviewing = () => this.addExtra('reviews');
   onNewPerDayChange = (e) => {
     const v = e.target.value;
@@ -1320,12 +1345,12 @@ class Component extends DCLogic {
     const soon = pool.filter(c => !c.suspended && !d.isNew(c) && c.interval === 0 && c.due > t);
     if(soon.length){
       const mins = Math.max(1, Math.ceil((Math.min(...soon.map(c => c.due)) - t) / 60000));
-      return { title:'Nearly done', text: `${words(soon.length)} will be back in about ${mins} min. You can wait here or come back later.`, canLearnMore: left.newHeld > 0, canKeepReviewing: left.reviewsHeld > 0 };
+      return { title:'Nearly done', text: `${words(soon.length)} will be back in about ${mins} min. You can wait here or come back later.`, canKeepReviewing: left.reviewsHeld > 0 };
     }
     const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
-      : left.newHeld > 0 ? (plan.paused ? 'You had a lot to review today, so new words wait until tomorrow.' : "You've had your new words for today. More come tomorrow.")
+      : left.newHeld > 0 ? (plan.paused ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.' : "You've had your new words for today. More come tomorrow, or you can add some now.")
       : 'Nothing is due right now. Add a new word or a starter deck, or come back tomorrow.';
-    return { title:'Done for today', text, canLearnMore: left.newHeld > 0, canKeepReviewing: left.reviewsHeld > 0 };
+    return { title:'Done for today', text, canKeepReviewing: left.reviewsHeld > 0 };
   }
 
   renderVals(){
@@ -1335,7 +1360,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, queueLeftText:'', onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1418,9 +1443,20 @@ class Component extends DCLogic {
     // Review
     const card = this.currentCard();
     const done = card ? {} : this.doneForNow(pool, plan, t);
+    const picked = d.pickCards(pool, plan, t), todayList = d.wordsOfToday(this.state.cards, plan, picked.fresh);
+    const todayDone = todayList.filter(w => w.state === 'done').length, more = Math.min(10, picked.newHeld);
+    const noLimit = this.state.newPerDay === Infinity;
+    const todayPlace = card ? todayList.findIndex(w => d.wordKey(w.card) === d.wordKey(card)) + 1 : 0;
+    const todayLook = {
+      done: { mark:'✓', bg: theme.jadeLight, border: theme.jade, color: theme.jade, line:'solid', title:'Learned today' },
+      again: { mark:'↻', bg:'none', border: theme.gold, color: theme.gold, line:'solid', title:'Coming back today' },
+      next: { mark:'', bg:'none', border: theme.rule, color: theme.ink, line:'dashed', title:'Still to come' }
+    };
     let reviewCard = null;
     if(card){
       reviewCard = {
+        tag: todayPlace ? (noLimit ? 'New today' : `New today · ${todayPlace} of ${todayList.length}`) : 'Review',
+        tagColor: todayPlace ? theme.seal : theme.inkSoft,
         hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning,
         hanziFontSize: this.hanziFontSize(card.hanzi),
         literal: this.getLiteral(card), hasLiteral: !!this.getLiteral(card),
@@ -1556,7 +1592,18 @@ class Component extends DCLogic {
       hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
       navItems, statsItems, ringPercent, ringOffset, startedOffset, ringCircumference, ringTitle: `${learnedCount} learned, ${learningCount} learning, ${total} in all`,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
-      canLearnMore: done.canLearnMore, canKeepReviewing: done.canKeepReviewing, onLearnMore: this.onLearnMore, onKeepReviewing: this.onKeepReviewing,
+      canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
+      showToday: this.state.view === 'review' && this.state.cards.length > 0, todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
+      todayCount: noLimit ? `${todayDone} done` : todayList.length ? `${todayDone} of ${todayList.length} done` : 'none',
+      todayWords: todayList.slice(0, 40).map(w => ({ hanzi: w.card.hanzi, ...todayLook[w.state] })),
+      todayNote: [
+        todayList.length > 40 ? `And ${todayList.length - 40} more.` : '',
+        !todayList.length ? (plan.paused ? 'You have a lot to review today, so new words are paused.' : 'No new words left in this deck. Pick another deck or add a starter deck.')
+          : '✓ done, ↻ coming back today, dashed still to come.',
+        todayList.length && !more && !noLimit ? 'This deck has no more new words. Pick another deck to add some.' : '',
+        this.state.extra && this.state.extra.day === plan.today && this.state.extra.fresh > 0 ? 'Extra words today mean more reviews over the next few days.' : ''
+      ].filter(Boolean).join(' '),
+      canKeepReviewing: done.canKeepReviewing, onLearnMore: this.onLearnMore, onKeepReviewing: this.onKeepReviewing,
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,

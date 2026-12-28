@@ -93,3 +93,17 @@ test('words that jumped too far are brought back; fine ones and ticked ones are 
   const ticked = old({ v: 2, interval: 21, learned: true, gotIt: true, due: now + 21 * T.DAY, beforeMark: { interval: 0, due: 1, gotIt: false } });
   T.updateOldCard(ticked, now); assert.ok(ticked.learned && ticked.interval === 21);
 });
+
+test("today's list stays the same while you work through it", () => {
+  const cards = [];
+  for(const deck of ['A', 'B', 'C']) for(let i = 0; i < 12; i++) cards.push({ id: deck + i, hanzi: deck + i, pinyin: '', deck, interval: 0, reps: 0, ease: 2.5, due: 1, created: 1, v: 3 });
+  const now = Date.UTC(2027, 0, 5, 12), today = (t) => { const p = T.todayPlan(cards, 10, null, t); return { p, r: T.pickCards(cards, p, t) }; };
+  const list = (t) => { const { p, r } = today(t); return T.wordsOfToday(cards, p, r.fresh); };
+  const first = list(now).map(w => w.card.id);
+  assert.equal(first.length, 10);
+  for(let i = 0; i < 10; i++){
+    T.review(cards.find(c => c.id === first[i]), i % 3 ? 'good' : 'again', now + (i + 1) * 1000);
+    assert.deepEqual(list(now + (i + 1) * 1000).map(w => w.card.id), first);
+  }
+  assert.equal(today(now + 20000).r.newHeld, 26);
+});

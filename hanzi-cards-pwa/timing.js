@@ -171,16 +171,40 @@ export function pickCards(pool, plan, now = Date.now()){
     else if(plan.startedToday.has(key) || plan.reviewedToday.has(key)) again.push(c);
     else reviews.push(c);
   }
-  // Words people typed in themselves come first. After that, decks take turns.
-  const own = fresh.filter(c => c.own), decks = new Map();
-  for(const c of fresh) if(!c.own){ const d = c.deck || 'General'; if(decks.has(d)) decks.get(d).push(c); else decks.set(d, [c]); }
-  const turns = [], lists = Array.from(decks.values());
-  for(let i = 0; turns.length + own.length < fresh.length; i++) for(const l of lists) if(i < l.length) turns.push(l[i]);
+  // Words people typed in themselves come first. After that, decks take turns. Words already started
+  // today count as a deck's turn, so the rest of today's list stays the same as you work through it.
+  const own = fresh.filter(c => c.own), deckOf = (c) => c.deck || 'General';
+  const order = Array.from(new Set(pool.map(deckOf))), turn = new Map(), seen = new Set();
+  for(const c of pool){
+    const key = wordKey(c);
+    if(c.own || seen.has(key) || !plan.startedToday.has(key)) continue;
+    seen.add(key);
+    turn.set(deckOf(c), (turn.get(deckOf(c)) || 0) + 1);
+  }
+  const turns = fresh.filter(c => !c.own).map(c => {
+    const deck = deckOf(c), round = turn.get(deck) || 0;
+    turn.set(deck, round + 1);
+    return { c, round, place: order.indexOf(deck) };
+  }).sort((a, b) => a.round - b.round || a.place - b.place).map(x => x.c);
+  const next = own.concat(turns).slice(0, plan.newLeft);
   return {
-    cards: again.concat(reviews.slice(0, plan.reviewsLeft), own.concat(turns).slice(0, plan.newLeft)),
+    cards: again.concat(reviews.slice(0, plan.reviewsLeft), next),
+    fresh: next,
     reviewsHeld: Math.max(0, reviews.length - plan.reviewsLeft),
     newHeld: Math.max(0, fresh.length - plan.newLeft)
   };
+}
+
+// Today's new words, in order: the ones already started (from any deck), then the ones still to come.
+export function wordsOfToday(cards, plan, next){
+  const started = new Map();
+  for(const c of cards){
+    const key = wordKey(c), log = c.reviewLog || [];
+    if(log.length && plan.startedToday.has(key) && !started.has(key)) started.set(key, c);
+  }
+  return Array.from(started.values()).sort((a, b) => a.reviewLog[0].ts - b.reviewLog[0].ts)
+    .map(c => ({ card: c, state: c.interval > 0 ? 'done' : 'again' }))
+    .concat(next.map(c => ({ card: c, state: 'next' })));
 }
 
 // ---- Labels ----
