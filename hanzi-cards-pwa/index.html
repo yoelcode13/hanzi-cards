@@ -61,7 +61,9 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M6 9 L12 15 L18 9"></path></svg>
       </button>
     </sc-if>
-    <sc-if value="{{ pageTitle }}" hint-placeholder-val="{{ false }}"><h1 style="margin:0; font-size:26px; line-height:1.2; font-weight:800;">{{ pageTitle }}</h1></sc-if>
+    <sc-if value="{{ pageTitle }}" hint-placeholder-val="{{ false }}"><div style="display:flex; align-items:center; gap:2px; min-width:0;"><sc-if value="{{ canGoBack }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Back" onClick="{{ onGoBack }}" style="width:44px; height:44px; margin-left:-12px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.ink }}; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M15 5 L8 12 L15 19"></path></svg></button></sc-if><h1 style="margin:0; font-size:26px; line-height:1.2; font-weight:800;">{{ pageTitle }}</h1></div></sc-if>
+    <div style="display:flex; align-items:center; gap:2px;">
+    <sc-if value="{{ progMain }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Settings" onClick="{{ onOpenSettings }}" style="width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.ink }}; cursor:pointer;"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M4 7 H13 M19 7 H20 M4 17 H5 M11 17 H20 M16 4.5 A2.5 2.5 0 1 1 15.99 4.5 Z M8 14.5 A2.5 2.5 0 1 1 7.99 14.5 Z"></path></svg></button></sc-if>
       <label class="yinyang" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
         <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;">
         <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%; transform:rotate({{ yinYangTurn }}deg); transition:transform 0.5s ease;">
@@ -72,6 +74,7 @@
           <circle cx="20" cy="20" r="18.5" fill="none" stroke="{{ yinYangRim }}" stroke-width="1.6"></circle>
         </svg>
       </label>
+    </div>
   </header>
 
   <sc-if value="{{ showSubnav }}" hint-placeholder-val="{{ false }}">
@@ -80,24 +83,6 @@
         <button type="button" onClick="{{ item.onClick }}" aria-pressed="{{ item.pressed }}" style="flex:1 0 auto; min-height:44px; padding:0 10px; border:none; border-radius:13px; background:{{ item.bg }}; color:{{ item.color }}; font-size:14px; font-weight:800; white-space:nowrap; cursor:pointer;">{{ item.label }}</button>
       </sc-for>
     </div>
-  </sc-if>
-
-  <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
-  <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px;">
-    <div style="display:flex; flex-wrap:wrap; gap:6px 16px;  font-size:13px; color:{{ theme.inkSoft }};">
-      <sc-for list="{{ statsItems }}" as="s" hint-placeholder-count="3">
-        <span><b style="color:{{ theme.ink }}; font-weight:700;">{{ s.value }}</b> {{ s.label }}</span>
-      </sc-for>
-    </div>
-    <div style="position:relative; width:52px; height:52px; flex-shrink:0;" title="{{ ringTitle }}">
-      <svg width="52" height="52" viewBox="0 0 52 52">
-        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.ruleLight }}" stroke-width="5"></circle>
-        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" opacity="0.35" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ startedOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
-        <circle cx="26" cy="26" r="21" fill="none" stroke="{{ theme.jade }}" stroke-width="5" stroke-dasharray="{{ ringCircumference }}" stroke-dashoffset="{{ ringOffset }}" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset 0.4s ease;"></circle>
-      </svg>
-      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;  font-size:13px; font-weight:600; color:{{ theme.jade }};">{{ ringPercent }}%</div>
-    </div>
-  </div>
   </sc-if>
 
   <sc-if value="{{ showDeckFilter }}" hint-placeholder-val="{{ false }}">
@@ -366,90 +351,69 @@
   </sc-if>
 
   <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
-  <section>
-    <div style="position:relative; margin-bottom:22px;">
-      <input type="text" value="{{ statsSearchTerm }}" onChange="{{ onStatsSearchChange }}" placeholder="Search any card by hanzi, pinyin, or meaning…" style="font-family:inherit; width:100%; padding:11px 16px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.card }}; color:{{ theme.ink }};  font-size:14.5px;">
-      <sc-if value="{{ statsSuggestVisible }}" hint-placeholder-val="{{ false }}">
-        <div style="position:absolute; top:100%; left:0; right:0; margin-top:4px; background:{{ theme.card }}; border:1px solid {{ theme.rule }}; border-radius:10px; box-shadow:0 12px 28px -8px {{ theme.shadow }}; max-height:260px; overflow-y:auto; z-index:20;">
-          <sc-for list="{{ statsSuggestItems }}" as="sug" hint-placeholder-count="0">
-            <div onClick="{{ sug.onClick }}" style="display:flex; align-items:center; gap:12px; padding:10px 14px; cursor:pointer; border-bottom:1px solid {{ theme.ruleLight }};">
-              <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:20px; width:36px; text-align:center; flex-shrink:0; color:{{ theme.ink }};">{{ sug.hanzi }}</div>
-              <div style="flex:1; min-width:0;">
-                <div style="color:{{ theme.seal }}; font-size:13px;">{{ sug.pinyin }}</div>
-                <div style="font-size:13px; color:{{ theme.inkSoft }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sug.meaning }}</div>
-              </div>
-            </div>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-    <sc-if value="{{ noStatsCard }}" hint-placeholder-val="{{ true }}">
-      <div style="text-align:center; margin:60px auto; color:{{ theme.inkSoft }}; max-width:340px;">
-        <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">率</span>
-        <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">Card accuracy</h2>
-        <p style="font-size:14.5px; line-height:1.6; margin:0;">Search for a card above to see how often you've gotten it right over time.</p>
+  <section style="width:100%; max-width:520px; margin:0 auto; flex:1; display:flex; flex-direction:column; gap:14px;">
+    <sc-if value="{{ progMain }}" hint-placeholder-val="{{ false }}">
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span style="font-size:64px; line-height:1; font-weight:800; color:{{ theme.green }};">{{ prog.big }}</span>
+        <div><h2 style="margin:0; font-size:20px; line-height:1.25; font-weight:800;">{{ prog.bigLabel }}</h2><p style="margin:2px 0 0; font-size:15px; line-height:1.35; color:{{ theme.inkSoft }}; font-weight:600;">{{ prog.bigNote }}</p></div>
       </div>
+      <div role="img" aria-label="{{ prog.barLabel }}" style="display:flex; gap:3px; height:16px; margin:16px 0 12px; border-radius:8px; overflow:hidden; background:{{ theme.track }};">
+        <sc-for list="{{ prog.bar }}" as="b" hint-placeholder-count="3"><span style="flex:{{ b.n }} 0 0; background:{{ b.c }};"></span></sc-for>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px;">
+        <sc-for list="{{ prog.legend }}" as="l" hint-placeholder-count="3"><span style="display:flex; align-items:center; gap:7px; font-size:14px; font-weight:700;"><span style="width:11px; height:11px; border-radius:4px; background:{{ l.c }};"></span>{{ l.t }}</span></sc-for>
+      </div>
+    </div>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">Coming up</h2><span style="font-size:14px; color:{{ theme.inkSoft }}; font-weight:600;">reviews each day</span></div>
+      <div style="display:flex; align-items:flex-end; gap:8px; min-height:112px;">
+        <sc-for list="{{ prog.days }}" as="d" hint-placeholder-count="7"><div style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:center;"><span style="font-size:14px; font-weight:700;">{{ d.n }}</span><span style="margin-top:4px; width:100%; max-width:34px; height:{{ d.h }}px; border-radius:7px; background:{{ d.c }};"></span><span style="margin-top:6px; font-size:13px; font-weight:{{ d.w }}; color:{{ d.ink }};">{{ d.t }}</span></div></sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ prog.hasTricky }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">Tricky words</h2><button type="button" onClick="{{ onPracticeTricky }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ theme.seal }}; font-size:15px; font-weight:800; cursor:pointer;">Practice these</button></div>
+      <div style="display:flex; gap:8px;">
+        <sc-for list="{{ prog.tricky }}" as="w" hint-placeholder-count="3"><button type="button" onClick="{{ w.onOpen }}" style="flex:1; min-width:0; max-width:50%; padding:12px 6px; display:flex; flex-direction:column; align-items:center; border:none; border-radius:16px; background:{{ theme.card }}; color:{{ theme.ink }}; cursor:pointer;"><span lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; max-width:100%; font-weight:700; font-size:{{ w.size }}px; line-height:1.3; white-space:nowrap;">{{ w.hanzi }}</span><span style="margin-top:3px; font-size:14px; line-height:1.3; font-weight:700; color:{{ theme.seal }};">{{ w.pinyin }}</span><span style="max-width:100%; font-size:14px; line-height:1.35; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ w.meaning }}</span><span style="margin-top:5px; font-size:13px; color:{{ theme.inkSoft }}; font-weight:600;">{{ w.missed }}</span></button></sc-for>
+      </div>
+    </div>
+    </sc-if>
+    <button type="button" onClick="{{ onOpenWords }}" style="width:100%; min-height:58px; padding:0 16px; display:flex; align-items:center; gap:10px; border:none; border-radius:16px; background:{{ theme.card }}; color:{{ theme.ink }}; text-align:left; cursor:pointer;"><span style="flex:1; font-size:17px; font-weight:800;">Stats for every word</span><span style="font-size:15px; color:{{ theme.inkSoft }}; font-weight:600;">{{ prog.total }}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M9 5 L16 12 L9 19"></path></svg></button>
+    </sc-if>
+    <sc-if value="{{ progWords }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; align-items:center; gap:10px; height:48px; padding:0 14px; border-radius:14px; background:{{ theme.card }}; color:{{ theme.inkSoft }};"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M11 4 A7 7 0 1 1 10.99 4 Z M16 16 L20.5 20.5"></path></svg><input type="search" aria-label="Find a word" value="{{ statsSearchTerm }}" onChange="{{ onStatsSearchChange }}" placeholder="Find a word" autocapitalize="none" style="flex:1; min-width:0; height:44px; border:none; outline:none; background:none; color:{{ theme.ink }}; font-family:inherit; font-size:16px; font-weight:600;"></div>
+    <div style="display:flex; gap:8px;"><sc-for list="{{ wordTabs }}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.onClick }}" aria-pressed="{{ t.pressed }}" style="flex:1; min-height:44px; padding:0; border:none; border-radius:12px; background:{{ t.bg }}; color:{{ t.color }}; font-size:15px; font-weight:800; cursor:pointer;">{{ t.label }}</button></sc-for></div>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:4px 16px;">
+      <sc-for list="{{ wordRows }}" as="w" hint-placeholder-count="0"><button type="button" onClick="{{ w.onOpen }}" style="width:100%; min-height:64px; padding:7px 0; display:flex; align-items:center; gap:12px; border:none; border-bottom:1px solid {{ theme.chip }}; background:none; color:{{ theme.ink }}; text-align:left; cursor:pointer;"><span lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; flex:0 0 100px; font-weight:700; font-size:{{ w.size }}px; line-height:1.25;">{{ w.hanzi }}</span><span style="flex:1; min-width:0;"><span style="display:block; font-size:15px; line-height:1.3; font-weight:700; color:{{ theme.seal }};">{{ w.pinyin }}</span><span style="display:block; font-size:15px; line-height:1.35; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ w.meaning }}</span></span><span style="flex:0 0 58px; text-align:right;"><span style="display:block; font-size:16px; font-weight:800;">{{ w.score }}</span><span style="display:block; margin-top:4px; height:6px; border-radius:4px; background:{{ theme.track }}; overflow:hidden;"><span style="display:block; height:6px; border-radius:4px; width:{{ w.acc }}%; background:{{ theme.green }};"></span></span></span></button></sc-for>
+      <sc-if value="{{ wordsEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin:0; padding:22px 0; text-align:center; font-size:15px; color:{{ theme.inkSoft }}; font-weight:600;">{{ wordsEmpty }}</p></sc-if>
+      <sc-if value="{{ wordsMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onMoreWords }}" style="width:100%; min-height:56px; border:none; background:none; color:{{ theme.seal }}; font-size:16px; font-weight:800; cursor:pointer;">{{ wordsMore }}</button></sc-if>
+    </div>
     </sc-if>
     <sc-if value="{{ hasStatsCard }}" hint-placeholder-val="{{ false }}">
-      <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:28px; max-width:480px; margin:0 auto;">
-        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:20px;">
-          <div>
-            <div style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-weight:700; font-size:44px; color:{{ theme.ink }}; line-height:1;">{{ statsDetail.hanzi }}</div>
-            <div style="color:{{ theme.seal }}; font-size:16px; margin-top:8px;">{{ statsDetail.pinyin }}</div>
-            <div style="font-size:14.5px; color:{{ theme.inkSoft }};">{{ statsDetail.meaning }}</div>
-          </div>
-          <button onClick="{{ onClearStatsCard }}" title="Search another card" style="background:none; border:1px solid {{ theme.rule }}; border-radius:50%; width:32px; height:32px; cursor:pointer; color:{{ theme.inkFaint }}; font-size:15px; flex-shrink:0;">✕</button>
-        </div>
-        <sc-if value="{{ statsDetail.hasReviews }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex; align-items:center; gap:20px; margin-bottom:24px; padding:18px; background:{{ theme.bg }}; border-radius:12px;">
-            <div style="position:relative; width:72px; height:72px; flex-shrink:0;">
-              <svg width="72" height="72" viewBox="0 0 72 72">
-                <circle cx="36" cy="36" r="30" fill="none" stroke="{{ theme.ruleLight }}" stroke-width="7"></circle>
-                <circle cx="36" cy="36" r="30" fill="none" stroke="{{ theme.jade }}" stroke-width="7" stroke-linecap="round" stroke-dasharray="{{ statsDetail.ringCircumference }}" stroke-dashoffset="{{ statsDetail.ringOffset }}" transform="rotate(-90 36 36)"></circle>
-              </svg>
-              <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;  font-size:15px; font-weight:700; color:{{ theme.jade }};">{{ statsDetail.accuracy }}%</div>
-            </div>
-            <div>
-              <div style=" font-size:13px; color:{{ theme.inkSoft }};">Accuracy over time</div>
-              <div style="font-size:13px; color:{{ theme.inkFaint }}; margin-top:4px;">{{ statsDetail.total }} total reviews</div>
-            </div>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
-            <sc-for list="{{ statsDetail.breakdown }}" as="b" hint-placeholder-count="4">
-              <div style="display:flex; align-items:center; gap:12px;">
-                <span style=" font-size:13px; color:{{ theme.inkSoft }}; width:52px; flex-shrink:0;">{{ b.label }}</span>
-                <div style="flex:1; height:10px; border-radius:5px; background:{{ theme.ruleLight }}; overflow:hidden;">
-                  <div style="height:100%; width:{{ b.pct }}%; background:{{ b.color }}; border-radius:5px;"></div>
-                </div>
-                <span style=" font-size:13px; color:{{ theme.inkFaint }}; width:60px; text-align:right; flex-shrink:0;">{{ b.count }} ({{ b.pct }}%)</span>
-              </div>
-            </sc-for>
-          </div>
-          <sc-if value="{{ statsDetail.hasRecent }}" hint-placeholder-val="{{ false }}">
-            <div>
-              <div style=" font-size:13px; color:{{ theme.inkSoft }}; margin-bottom:8px;">Recent reviews (newest first)</div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <sc-for list="{{ statsDetail.recent }}" as="r" hint-placeholder-count="8">
-                  <div title="{{ r.title }}" style="width:26px; height:26px; border-radius:6px; background:{{ r.color }}; color:{{ theme.card }}; display:flex; align-items:center; justify-content:center;  font-size:13px; font-weight:700;">{{ r.label }}</div>
-                </sc-for>
-              </div>
-            </div>
-          </sc-if>
-        </sc-if>
-        <sc-if value="{{ statsDetail.noReviews }}" hint-placeholder-val="{{ false }}">
-          <p style="color:{{ theme.inkSoft }}; font-size:14px; margin:0; text-align:center; padding:20px 0;">No reviews yet for this card — accuracy will show up here once you answer it in Study.</p>
-        </sc-if>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px; display:flex; align-items:center; gap:12px;">
+      <div style="flex:1; min-width:0;"><h2 lang="zh-CN" style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; margin:0; font-weight:700; font-size:{{ statsDetail.size }}px; line-height:1.25;">{{ statsDetail.hanzi }}</h2><p style="margin:4px 0 0; font-size:19px; font-weight:700; color:{{ theme.seal }};">{{ statsDetail.pinyin }}</p><p style="margin:2px 0 0; font-size:18px; line-height:1.35; font-weight:800;">{{ statsDetail.meaning }}</p></div>
+      <button type="button" aria-label="Listen" onClick="{{ statsDetail.onSpeak }}" style="flex-shrink:0; width:54px; height:54px; padding:0; display:flex; align-items:center; justify-content:center; border:none; border-radius:16px; background:#FFD071; color:#3A2420; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M4 9 V15 H8 L13 19 V5 L8 9 Z M16.5 9 A4 4 0 0 1 16.5 15"></path></svg></button>
+    </div>
+    <sc-if value="{{ statsDetail.hasReviews }}" hint-placeholder-val="{{ false }}">
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true" style="flex-shrink:0;"><circle cx="42" cy="42" r="35" fill="none" stroke="{{ theme.track }}" stroke-width="9"></circle><circle cx="42" cy="42" r="35" fill="none" stroke="{{ theme.green }}" stroke-width="9" stroke-dasharray="{{ statsDetail.dash }}" transform="rotate(-90 42 42)"></circle></svg>
+        <div><p style="margin:0; font-size:30px; line-height:1.1; font-weight:800;">{{ statsDetail.accuracy }}%</p><p style="margin:3px 0 0; font-size:15px; color:{{ theme.inkSoft }}; font-weight:600;">{{ statsDetail.summary }}</p></div>
       </div>
+      <div style="display:flex; flex-direction:column; gap:9px; margin-top:16px;">
+        <sc-for list="{{ statsDetail.breakdown }}" as="b" hint-placeholder-count="4"><div style="display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700;"><span style="width:46px;">{{ b.label }}</span><span style="flex:1; height:10px; border-radius:5px; background:{{ theme.chip }}; overflow:hidden;"><span style="display:block; height:10px; border-radius:5px; width:{{ b.pct }}%; background:{{ b.color }};"></span></span><span style="min-width:22px; text-align:right;">{{ b.count }}</span></div></sc-for>
+      </div>
+    </div>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800; margin-bottom:10px;">Last answers, newest first</h2><div style="display:flex; flex-wrap:wrap; gap:6px;"><sc-for list="{{ statsDetail.recent }}" as="r" hint-placeholder-count="5"><span title="{{ r.title }}" style="padding:8px 11px; border-radius:10px; font-size:14px; line-height:1.2; font-weight:800; background:{{ r.bg }}; color:{{ r.fg }};">{{ r.label }}</span></sc-for></div></div>
     </sc-if>
-    <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:22px 24px; max-width:480px; margin:36px auto 0;">
-      <h2 style=" font-weight:800; font-size:19px; margin:0 0 6px; color:{{ theme.ink }};">Backup</h2>
-      <p style="font-size:14px; line-height:1.55; margin:0 0 16px; color:{{ theme.inkSoft }};">Your cards and progress are only in this browser. Save a copy to keep them safe or move them to another device.</p>
-      <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button type="button" onClick="{{ onSaveBackup }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; background:{{ theme.seal }}; border:1px solid {{ theme.seal }}; color:{{ theme.card }};">Save backup</button>
-        <label class="filebtn" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; position:relative; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">
-          <input type="file" accept=".json,application/json" onChange="{{ onPickBackup }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;"><span>Restore backup</span>
-        </label>
-      </div>
+    <sc-if value="{{ statsDetail.noReviews }}" hint-placeholder-val="{{ false }}"><div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px; font-size:15px; line-height:1.45; color:{{ theme.inkSoft }}; font-weight:600;">You haven't answered this one yet. Your score will show up here once you do.</div></sc-if>
+    <div style="display:flex; gap:10px;"><div style="flex:1; background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><p style="margin:0; font-size:14px; color:{{ theme.inkSoft }}; font-weight:600;">Next review</p><p style="margin:3px 0 0; font-size:19px; font-weight:800;">{{ statsDetail.next }}</p></div><div style="flex:1; background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><p style="margin:0; font-size:14px; color:{{ theme.inkSoft }}; font-weight:600;">Status</p><p style="margin:3px 0 0; font-size:19px; font-weight:800;">{{ statsDetail.status }}</p></div></div>
+    </sc-if>
+    <sc-if value="{{ progSettings }}" hint-placeholder-val="{{ false }}">
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">New words a day</h2><p style="margin:4px 0 12px; font-size:15px; line-height:1.4; color:{{ theme.inkSoft }}; font-weight:600;">They come from the deck you're learning.</p><div style="display:flex; gap:6px;"><sc-for list="{{ limitItems }}" as="l" hint-placeholder-count="6"><button type="button" onClick="{{ l.onClick }}" aria-pressed="{{ l.pressed }}" aria-label="{{ l.name }}" style="flex:1; min-width:0; min-height:46px; padding:0; border:none; border-radius:12px; background:{{ l.bg }}; color:{{ l.color }}; font-size:16px; font-weight:800; cursor:pointer;">{{ l.label }}</button></sc-for></div></div>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">Backup</h2><p style="margin:4px 0 12px; font-size:15px; line-height:1.4; color:{{ theme.inkSoft }}; font-weight:600;">Your words and progress are only on this device. Save a copy to keep them safe or move them to another one.</p>
+      <div style="display:flex; gap:8px;"><button type="button" onClick="{{ onSaveBackup }}" style="flex:1; min-height:50px; border:none; border-radius:14px; background:{{ theme.say }}; color:#FFFFFF; font-size:16px; font-weight:800; cursor:pointer;">Save backup</button><label class="filebtn" style="flex:1; min-height:50px; display:flex; align-items:center; justify-content:center; position:relative; border-radius:14px; background:{{ theme.chip }}; font-size:16px; font-weight:800; cursor:pointer;"><input type="file" accept=".json,application/json" onChange="{{ onPickBackup }}" style="position:absolute; opacity:0; width:1px; height:1px;"><span>Restore</span></label></div>
       <sc-if value="{{ restoreAsk }}" hint-placeholder-val="{{ false }}">
         <div role="alertdialog" aria-label="Restore backup" style="margin-top:16px; padding:14px 16px; border:1px solid {{ theme.seal }}; border-radius:12px;">
           <div style="font-size:15px; font-weight:600; margin-bottom:4px;">Replace your cards?</div>
@@ -466,19 +430,10 @@
       <sc-if value="{{ canUndoRestore }}" hint-placeholder-val="{{ false }}">
         <button type="button" onClick="{{ onUndoRestore }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-top:10px; background:none; border:1px solid {{ theme.jade }}; color:{{ theme.jade }};">Undo restore</button>
       </sc-if>
-      <div style="margin-top:14px;  font-size:13px; color:{{ theme.inkFaint }};">{{ lastBackupText }}</div>
-    </div>
-    <div style="background:{{ theme.card }}; border:1px solid {{ theme.ruleLight }}; border-radius:16px; padding:24px; max-width:480px; margin:20px auto 0;">
-      <h2 style="margin:0 0 6px; font-weight:800; font-size:18px;">Review timing</h2>
-      <p style="color:{{ theme.inkSoft }}; font-size:14px; line-height:1.55; margin:0 0 14px;">Each time you remember a word, it waits longer before coming back. A word counts as learned once that gap reaches 21 days.</p>
-      <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px;">New words a day from your learning deck
-        <select value="{{ newPerDay }}" onChange="{{ onNewPerDayChange }}" style="font-family:inherit; min-height:44px; padding:0 14px; border:1px solid {{ theme.rule }}; border-radius:10px; background:{{ theme.bg }}; color:{{ theme.ink }};  font-size:16px; cursor:pointer;">
-          <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="none">No limit</option>
-        </select>
-      </label>
-      <p style="color:{{ theme.inkSoft }}; font-size:13px; line-height:1.5; margin:14px 0 0;">Timing is based on SM-2 by Piotr Woźniak (SuperMemo).</p>
-    </div>
-    <div style="text-align:center; font-size:13px; color:{{ theme.inkSoft }}; margin:24px 0 0;">Hanzi Cards · Made by Yoel · © 2026</div>
+      <p style="margin:12px 0 0; font-size:14px; color:{{ theme.inkSoft }}; font-weight:600;">{{ lastBackupText }}</p></div>
+    <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">How reviews work</h2><p style="margin:4px 0 0; font-size:15px; line-height:1.45; color:{{ theme.inkSoft }}; font-weight:600;">Each time you remember a word, it waits longer before coming back. Once that wait reaches 21 days, the word counts as learned.</p></div>
+    <p style="margin:2px 0 0; text-align:center; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }}; font-weight:600;">Hanzi Cards · Made by Yoel · © 2026<br>Timing based on SM-2 by Piotr Woźniak (SuperMemo)</p>
+    </sc-if>
   </section>
   </sc-if>
 
@@ -631,7 +586,7 @@ class Component extends DCLogic {
     super(props);
     this.state = {
       loaded:false, darkMode:false, view:'review', currentDeck:'All', cards:[],
-      statsSearchTerm:'', statsCardId:null,
+      statsSearchTerm:'', statsCardId:null, progress:'main', wordTab:'work', wordsShown:60, wordFrom:'words',
       queue:[], qIndex:0, isFlipped:false,
       editingId:null, editDraft:null,
       searchTerm:'', includeFilter:'all',
@@ -1005,7 +960,7 @@ class Component extends DCLogic {
 
   setView = (view) => {
     window.scrollTo(0, 0);
-    this.setState({view, deckMenuOpen:false, editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
+    this.setState({view, deckMenuOpen:false, progress:'main', statsCardId:null, statsSearchTerm:'', editingId:null, editDraft:null, confirmDeckDelete:false, deletedDeck:null, backupMsg:'', restorePending:null, starterMsg:''});
     if(view === 'review'){ this.buildQueue(); }
     if(view === 'learn'){ this.buildLearnList(); }
     if(view === 'add') this.loadEnglishLookup();
@@ -1087,9 +1042,28 @@ class Component extends DCLogic {
   };
 
   // ---- Browse ----
-  onStatsSearchChange = (e) => this.setState({statsSearchTerm: e.target.value, statsCardId:null});
-  selectStatsCard = (id) => this.setState({statsCardId: id, statsSearchTerm:''});
-  clearStatsCard = () => this.setState({statsCardId:null});
+  onStatsSearchChange = (e) => this.setState({statsSearchTerm: e.target.value, wordsShown:60});
+  openProgress = (progress) => { window.scrollTo(0, 0); this.setState({progress, statsCardId:null, backupMsg:'', restorePending:null}); };
+  selectStatsCard = (id) => { window.scrollTo(0, 0); this.setState(s => ({statsCardId: id, wordFrom: s.progress === 'word' ? s.wordFrom : s.progress, progress:'word'})); };
+  // Opens Practice with just these cards.
+  practiceCards(list){
+    this.setView('learn');
+    this.setState({learnBaseList: list, learnSearchTerm:''}, () => this.applyLearnSearch());
+  }
+  // One entry per word, with how often it was missed and its score (Good and Easy count as right).
+  wordStats(){
+    const d = this.data, seen = new Set(), out = [];
+    for(const card of this.state.cards){
+      const key = d.wordKey(card);
+      if(card.suspended || seen.has(key)) continue;
+      seen.add(key);
+      const log = (card.oldLog || []).concat(card.reviewLog || []), right = log.filter(e => e.rating === 'good' || e.rating === 'easy').length;
+      out.push({ card, total: log.length, missed: log.filter(e => e.rating === 'again').length, acc: log.length ? Math.round(100 * right / log.length) : 0,
+        status: card.learned ? 'learned' : d.isNew(card) ? 'new' : 'learning' });
+    }
+    return out;
+  }
+
 
   onSearchChange = (e) => this.setState({searchTerm: e.target.value});
   onIncludeFilterChange = (e) => this.setState({includeFilter: e.target.value});
@@ -1248,7 +1222,7 @@ class Component extends DCLogic {
       const msg = sessionStorage.getItem('restoreResult');
       if(!msg) return;
       sessionStorage.removeItem('restoreResult');
-      this.setState({view:'stats', backupMsg: msg, canUndoRestore: !!sessionStorage.getItem('beforeRestore')});
+      this.setState({view:'stats', progress:'settings', backupMsg: msg, canUndoRestore: !!sessionStorage.getItem('beforeRestore')});
     }catch(err){}
   }
 
@@ -1434,11 +1408,11 @@ class Component extends DCLogic {
     const dark = this.state.darkMode;
     return dark ? {
       bg:'#2A1E1C', bgAlt:'#33251F', card:'#3B2C29', ink:'#F8EBE7', inkSoft:'#D3B9B2', inkFaint:'#C2A69E',
-      seal:'#F58F79', sealDark:'#E2593C', say:'#C2432B', jade:'#82C4A8', jadeLight:'rgba(130,196,168,0.16)', green:'#82C4A8',
+      seal:'#F58F79', sealDark:'#E2593C', say:'#C2432B', jade:'#82C4A8', jadeLight:'rgba(130,196,168,0.16)', green:'#82C4A8', mid:'#4C7D69',
       gold:'#E3BC74', rule:'#6E564F', ruleLight:'#544039', track:'#5C4741', chip:'#4B3834', shadow:'rgba(0,0,0,0.35)', navShadow:'rgba(0,0,0,0.25)'
     } : {
       bg:'#FBE3DC', bgAlt:'#F6D6CD', card:'#FFFFFF', ink:'#3A2420', inkSoft:'#6F4E47', inkFaint:'#75534B',
-      seal:'#A8341F', sealDark:'#7E2617', say:'#A8341F', jade:'#2F6B50', jadeLight:'rgba(59,138,103,0.13)', green:'#3B8A67',
+      seal:'#A8341F', sealDark:'#7E2617', say:'#A8341F', jade:'#2F6B50', jadeLight:'rgba(59,138,103,0.13)', green:'#3B8A67', mid:'#A5D2BC',
       gold:'#7D5A24', rule:'#DDB5A9', ruleLight:'#F0D3CA', track:'#F0C8BD', chip:'#FBEDE9', shadow:'rgba(120,60,45,0.14)', navShadow:'rgba(58,36,32,0.10)'
     };
   }
@@ -1469,8 +1443,8 @@ class Component extends DCLogic {
     document.documentElement.style.background = theme.bg;   // also colours the area beyond the page edges
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, starterMsg:'', starterGroups:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
-        statsSearchTerm:'', onStatsSearchChange:()=>{}, statsSuggestVisible:false, statsSuggestItems:[], hasStatsCard:false, noStatsCard:true, statsDetail:null, onClearStatsCard:()=>{},
-        navItems:[], subnavItems:[], showSubnav:false, showDeckFilter:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningGlyph:'', dashes:[], dashLabel:'', reviewsText:'', onlyDeck:'', onStudyAll:()=>{}, canMakeLearning:false, onMakeLearning:()=>{}, notFlipped:true, statsItems:[], newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', learningDeck:'', onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, ringTitle:'', startedOffset:132, ringPercent:0, ringOffset:132, ringCircumference:132, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
+        navItems:[], subnavItems:[], showSubnav:false, showDeckFilter:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningGlyph:'', dashes:[], dashLabel:'', reviewsText:'', onlyDeck:'', onStudyAll:()=>{}, canMakeLearning:false, onMakeLearning:()=>{}, notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', learningDeck:'', onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         onDeckChange:()=>{}, hasLearnCard:false, learnSearchTerm:'', onLearnSearchChange:()=>{}, learnCard:null, learnFlipped:false,
@@ -1487,23 +1461,7 @@ class Component extends DCLogic {
 
     const t = this.now();
     const pool = this.cardsInCurrentDeck();
-    const active = pool.filter(c => !c.suspended);
     const plan = this.plan();
-    const due = d.pickCards(pool, plan, t).cards.length;
-    const total = pool.length;
-    const excluded = pool.length - active.length;
-    const learnedCount = pool.filter(c => c.learned).length;
-    const learningCount = pool.filter(d.isLearning).length;
-    const statsItems = [
-      {label:'today', value: due}, {label:'learning', value: learningCount}, {label:'learned', value: learnedCount}, {label:'total', value: total}
-    ];
-    if(excluded > 0) statsItems.push({label:'excluded', value: excluded});
-
-    const ringR = 21, ringCircumference = 2*Math.PI*ringR;
-    const ringPercent = total ? Math.round(learnedCount/total*100) : 0;
-    const ringOffset = ringCircumference * (1 - ringPercent/100);
-    const startedOffset = ringCircumference * (1 - (total ? (learnedCount + learningCount)/total : 0));
-
     const deckNames = this.getDeckNames();
     const inDeck = (n) => this.state.cards.filter(c => (c.deck||'General') === n);
     const dueCountFor = (n) => d.pickCards(inDeck(n), plan, t).cards.length;
@@ -1659,42 +1617,68 @@ class Component extends DCLogic {
 
     const learnEmptyHasSearch = this.state.learnSearchTerm.trim() !== '';
 
-    // Stats
-    const statsQuery = this.state.statsSearchTerm.trim().toLowerCase();
-    const statsQueryCompact = d.tonelessCompact(this.state.statsSearchTerm);
-    const statsMatches = !statsQuery ? [] : this.state.cards.filter(c =>
-      c.hanzi.includes(statsQuery) || c.meaning.toLowerCase().includes(statsQuery) || d.tonelessCompact(c.pinyin).includes(statsQueryCompact)
-    ).slice(0,8);
-    const statsSuggestItems = statsMatches.map(c => ({
-      id:c.id, hanzi:c.hanzi, pinyin:c.pinyin, meaning:c.meaning, onClick: () => this.selectStatsCard(c.id)
-    }));
-    const statsCard = this.state.statsCardId ? this.state.cards.find(c => c.id === this.state.statsCardId) : null;
-    let statsDetail = null;
-    if(statsCard){
-      const log = (statsCard.oldLog || []).concat(statsCard.reviewLog || []);
-      const total = log.length;
-      const counts = {again:0, hard:0, good:0, easy:0};
-      log.forEach(e => { if(counts[e.rating] !== undefined) counts[e.rating]++; });
-      const accuracy = total ? Math.round(((counts.good + counts.easy) / total) * 100) : null;
-      const ratingColors = {again:theme.seal, hard:theme.gold, good:theme.jade, easy:theme.jade};
-      const breakdown = ['again','hard','good','easy'].map(r => ({
-        key:r, label:r.charAt(0).toUpperCase()+r.slice(1),
-        count: counts[r], pct: total ? Math.round((counts[r]/total)*100) : 0,
-        color: ratingColors[r]
-      }));
-      const recent = log.slice(-12).reverse().map((e,i) => ({
-        key:i, rating:e.rating, label:e.rating.charAt(0).toUpperCase(),
-        color: ratingColors[e.rating],
-        title: `${e.rating} — ${new Date(e.ts).toLocaleDateString()}`
-      }));
-      const ringR2 = 30, ringCirc2 = 2*Math.PI*ringR2;
-      const ringOff2 = ringCirc2 * (1 - (accuracy||0)/100);
-      statsDetail = {
-        hanzi: statsCard.hanzi, pinyin: statsCard.pinyin, meaning: statsCard.meaning,
-        total, accuracy, hasReviews: total > 0, noReviews: total === 0, breakdown, recent, hasRecent: recent.length > 0,
-        ringCircumference: ringCirc2, ringOffset: ringOff2
+    // Progress
+    const onProgress = view === 'stats', sub = this.state.progress;
+    const all = onProgress ? this.wordStats() : [];
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const rowSize = h => h.length <= 4 ? 25 : h.length <= 6 ? 19 : 15;
+    const openWord = w => ({ hanzi: w.card.hanzi, pinyin: w.card.pinyin, meaning: w.card.meaning, onOpen: () => this.selectStatsCard(w.card.id) });
+    let prog = {}, tricky = [];
+    if(onProgress && sub === 'main'){
+      const count = st => all.filter(w => w.status === st).length, learned = count('learned'), learning = count('learning'), fresh = count('new');
+      const started = learned + learning, early = learned === 0;   // learning a word takes weeks, so show words started until then
+      const parts = [{ n: learned, c: theme.green, t: `${learned} learned` }, { n: learning, c: theme.mid, t: `${learning} learning` }, { n: fresh, c: theme.track, t: `${fresh} to start` }];
+      const today = d.dayStart(t), days = Array(7).fill(0);
+      for(const w of all) if(w.status !== 'new'){
+        const i = Math.max(0, Math.round((d.dayStart(w.card.due) - today) / d.DAY));
+        if(i < 7) days[i]++;
+      }
+      const top = Math.max(...days, 1);
+      tricky = all.filter(w => w.missed >= 2 && w.status === 'learning').sort((a, b) => b.missed - a.missed || a.acc - b.acc).slice(0, 3);
+      const n = early ? started : learned;
+      prog = {
+        big: n, bigLabel: `${n === 1 ? 'word' : 'words'} ${early ? 'started' : 'learned'}`,
+        bigNote: !all.length ? 'Add a starter deck to begin.' : early && started ? 'A word counts as learned after about a month.' : `of the ${all.length} in your decks`,
+        barLabel: parts.map(p => p.t).join(', '), bar: parts.filter(p => p.n), legend: parts, total: all.length,
+        days: days.map((n, i) => { const at = new Date(today); at.setDate(at.getDate() + i);
+          return { n, h: n ? Math.max(6, Math.round(66 * n / top)) : 3, c: n ? (i ? '#FFD071' : theme.say) : theme.track, t: i ? at.toLocaleDateString('en', { weekday:'short' }) : 'Today', w: i ? 600 : 800, ink: i ? theme.inkSoft : theme.ink }; }),
+        hasTricky: tricky.length > 0,
+        tricky: tricky.map(w => ({ ...openWord(w), missed: `missed ${plural(w.missed, 'time')}`, size: w.card.hanzi.length <= 3 ? 27 : w.card.hanzi.length === 4 ? 22 : 16 }))
       };
     }
+    const wordTab = this.state.wordTab;
+    const wordTabs = [['work','Needs work'],['strong','Strongest'],['new','To start']].map(([key, label]) => ({ label, pressed: key === wordTab ? 'true' : 'false',
+      bg: key === wordTab ? '#FFD071' : theme.card, color: key === wordTab ? '#3A2420' : theme.ink, onClick: () => this.setState({wordTab: key, statsSearchTerm:'', wordsShown:60}) }));
+    let wordList = [];
+    if(onProgress && sub === 'words'){
+      const q = this.state.statsSearchTerm.trim().toLowerCase(), qc = d.tonelessCompact(q);
+      wordList = q ? all.filter(w => w.card.hanzi.includes(q) || w.card.meaning.toLowerCase().includes(q) || (qc && d.tonelessCompact(w.card.pinyin).includes(qc)))
+        : wordTab === 'new' ? all.filter(w => w.status === 'new')
+        : all.filter(w => w.total).sort((a, b) => wordTab === 'work' ? a.acc - b.acc || b.missed - a.missed : b.acc - a.acc || b.total - a.total);
+    }
+    const wordRows = wordList.slice(0, this.state.wordsShown).map(w => ({ ...openWord(w), size: rowSize(w.card.hanzi), acc: w.acc, score: w.total ? w.acc + '%' : w.status === 'new' ? 'New' : '–' }));
+    const statsCard = onProgress && sub === 'word' ? this.state.cards.find(c => c.id === this.state.statsCardId) : null;
+    let statsDetail = null;
+    if(statsCard){
+      const log = (statsCard.oldLog || []).concat(statsCard.reviewLog || []), total = log.length;
+      const counts = {again:0, hard:0, good:0, easy:0};
+      log.forEach(e => { if(counts[e.rating] !== undefined) counts[e.rating]++; });
+      const right = counts.good + counts.easy, accuracy = total ? Math.round(right / total * 100) : 0, round = 2 * Math.PI * 35;
+      const looks = { again:[theme.say, '#FFFFFF'], hard:['#FFD071', '#3A2420'], good:[theme.chip, theme.ink], easy:[theme.chip, theme.ink] };
+      const name = r => r.charAt(0).toUpperCase() + r.slice(1), next = d.dueIn(statsCard.due - t);
+      statsDetail = {
+        hanzi: statsCard.hanzi, pinyin: statsCard.pinyin, meaning: statsCard.meaning, size: statsCard.hanzi.length <= 4 ? 54 : statsCard.hanzi.length <= 7 ? 36 : 26,
+        onSpeak: () => this.speak(statsCard.hanzi), accuracy, hasReviews: total > 0, noReviews: total === 0,
+        dash: `${round * accuracy / 100} ${round}`, summary: `Good or Easy ${right} of ${plural(total, 'time')}`,
+        breakdown: Object.keys(counts).map(r => ({ label: name(r), count: counts[r], pct: total ? 100 * counts[r] / total : 0, color: r === 'again' ? theme.say : r === 'hard' ? '#FFD071' : theme.green })),
+        recent: log.slice(-8).reverse().map(e => ({ label: name(e.rating), bg: looks[e.rating][0], fg: looks[e.rating][1], title: new Date(e.ts).toLocaleDateString() })),
+        next: statsCard.suspended ? 'Hidden' : d.isNew(statsCard) ? 'Not started' : next.charAt(0).toUpperCase() + next.slice(1),
+        status: statsCard.learned ? 'Learned' : d.isNew(statsCard) ? 'To start' : 'Learning'
+      };
+    }
+    const limit = this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay);
+    const limitItems = ['5','10','15','20','30','none'].map(v => ({ label: v === 'none' ? 'All' : v, name: v === 'none' ? 'No limit' : `${v} new words a day`, pressed: v === limit ? 'true' : 'false',
+      bg: v === limit ? '#FFD071' : theme.chip, color: v === limit ? '#3A2420' : theme.ink, onClick: () => this.onNewPerDayChange({target:{value: v}}) }));
 
     return {
       loaded:true, theme,
@@ -1706,16 +1690,18 @@ class Component extends DCLogic {
       isStats: this.state.view === 'stats', isDecks: this.state.view === 'decks',
       starterMsg: this.state.starterMsg, starterGroups, onOpenStarters: () => this.setView('decks'),
       statsSearchTerm: this.state.statsSearchTerm, onStatsSearchChange: this.onStatsSearchChange,
-      statsSuggestVisible: statsSuggestItems.length > 0, statsSuggestItems,
-      hasStatsCard: !!statsDetail, noStatsCard: !statsDetail, statsDetail, onClearStatsCard: this.clearStatsCard,
+      hasStatsCard: !!statsDetail, statsDetail, prog, progMain: onProgress && sub === 'main', progWords: onProgress && sub === 'words', progSettings: onProgress && sub === 'settings',
+      wordTabs, wordRows, wordsMore: wordList.length > wordRows.length ? `Show ${Math.min(60, wordList.length - wordRows.length)} more` : '', onMoreWords: () => this.setState(s => ({wordsShown: s.wordsShown + 60})),
+      wordsEmpty: wordList.length ? '' : this.state.statsSearchTerm.trim() ? 'No words match that.' : wordTab === 'new' ? "You've started every word." : 'Answer some cards in Study and your scores will show up here.',
+      onOpenWords: () => this.openProgress('words'), onOpenSettings: () => this.openProgress('settings'), onPracticeTricky: () => this.practiceCards(tricky.map(w => w.card)), limitItems,
+      canGoBack: onProgress && sub !== 'main', onGoBack: () => this.openProgress(sub === 'word' && this.state.wordFrom === 'words' ? 'words' : 'main'),
       navItems, subnavItems, showSubnav: group === 'decks', showDeckFilter: hasCards && (view === 'browse' || view === 'learn'),
-      showDeckSwitch: view === 'review' && hasCards, pageTitle: group === 'progress' ? 'Progress' : group === 'decks' ? 'Decks' : hasCards ? '' : 'Study',
+      showDeckSwitch: view === 'review' && hasCards, pageTitle: group === 'progress' ? { main:'Progress', words:'All words', word:'Word stats', settings:'Settings' }[sub] : group === 'decks' ? 'Decks' : hasCards ? '' : 'Study',
       deckMenuOpen: this.state.deckMenuOpen, deckMenu, onToggleDeckMenu: this.onToggleDeckMenu, deckSwitchLabel: `Learning deck: ${plan.deck}. Change deck`,
       learningGlyph: hasCards ? this.deckGlyph(plan.deck) : '',
       dashes, dashLabel: `${newDone} of ${newTotal} new words done`, reviewsText: reviewsNow === 1 ? '1 review' : `${reviewsNow} reviews`,
       onlyDeck: this.state.currentDeck === 'All' ? '' : this.state.currentDeck, onStudyAll: this.onStudyAll,
       canMakeLearning: this.state.currentDeck !== 'All' && this.state.currentDeck !== plan.deck && picked.held.length > 0, onMakeLearning: this.onMakeLearning,
-      statsItems, ringPercent, ringOffset, startedOffset, ringCircumference, ringTitle: `${learnedCount} learned, ${learningCount} learning, ${total} in all`,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
       canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
       showToday: this.state.view === 'review' && this.state.cards.length > 0, todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
@@ -1737,7 +1723,7 @@ class Component extends DCLogic {
       noCardsAtAll: this.state.cards.length === 0, onAddFirstCard: () => this.setView('add'),
       emptyTitle: this.state.cards.length ? done.title : 'No cards yet',
       emptyText: this.state.cards.length ? done.text
-        : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Progress.',
+        : 'Add your first word or pick a starter deck, and it will show up here to study. If you have a backup, you can restore it in Progress, under Settings.',
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
