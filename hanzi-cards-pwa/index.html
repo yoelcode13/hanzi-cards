@@ -209,7 +209,6 @@
         </sc-if>
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;">
           <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
-          <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="font-family:'JetBrains Mono',monospace; font-size:12px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">{{ learnMoreLabel }}</button></sc-if>
         </div>
       </div>
     </sc-if>
@@ -1377,7 +1376,7 @@ class Component extends DCLogic {
     }
     const other = this.state.currentDeck !== 'All' && this.state.currentDeck !== plan.deck;
     if(!left.reviewsHeld && left.held.length && other)
-      return { title:'Nothing to review here', text:'New words in this deck are optional today. Learn some now, or make it your learning deck.', canKeepReviewing:false };
+      return { title:'Nothing to review here', text:'New words in this deck are optional today. To learn some, use the button above, or make it your learning deck.', canKeepReviewing:false };
     const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
       : plan.paused && left.held.length ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.'
       : plan.words.length ? "You've had your new words for today. More come tomorrow, or you can add some now."
