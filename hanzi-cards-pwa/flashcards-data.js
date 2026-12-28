@@ -1510,7 +1510,6 @@ export const STARTER_DECKS = [
   { deck:'Colors', glyph:'色', about:'The eleven basic colors', topic:true, words:COLORS },
   { deck:'Animals', glyph:'猫', about:'Pets, farm animals and a panda', topic:true, words:ANIMALS },
   { deck:'Zodiac animals', glyph:'龙', about:'All twelve, in zodiac order', topic:true, words:ZODIAC },
-  { deck:'First words', glyph:'你', about:'Greetings, pronouns and everyday basics', words:uniqueWords(SEED.concat(IMPORT_BATCH_1)) },
   { deck:'HSK 1', glyph:'一', about:'Words from the first level of the HSK exam', words:uniqueWords(IMPORT_BATCH_HSK1) },
   { deck:'HSK 2', glyph:'二', about:'Words from the second level', words:uniqueWords(IMPORT_BATCH_HSK2) },
   { deck:'HSK 3', glyph:'三', about:'The most useful words from the third level', words:HSK3 },
