@@ -642,8 +642,11 @@ class Component extends DCLogic {
   plan(){
     const d = this.data, t = this.now(), marked = this.star && (this.star === 'All' || this.state.cards.some(c => (c.deck || 'General') === this.star));
     // A new day starts from the starred deck. After that, new words come from whichever deck is open.
-    const saved = marked && (!this.today || this.today.day !== d.dayStart(t)) ? { day:0, words:[], extra:[], ...this.today, deck: this.star } : this.today;
-    const p = d.todayPlan(this.state.cards, this.state.newPerDay, saved, t);
+    const saved = marked && (!this.today || this.today.day !== d.dayStart(t)) ? { day:0, words:[], ...this.today, deck: this.star } : this.today;
+    let p = d.todayPlan(this.state.cards, this.state.newPerDay, saved, t);
+    // In All decks, once one deck runs out of new words the rest come from the others.
+    if(p.left && p.deck !== 'All' && this.studyDeck(p) === 'All' && p.words.every(k => p.startedToday.has(k)))
+      p = d.todayPlan(this.state.cards, this.state.newPerDay, d.switchLearningDeck(this.state.cards, this.state.newPerDay, p.save, 'All', t), t);
     if(!marked && this.state.cards.length) this.setStar(p.deck);
     if(this.state.cards.length) this.saveToday(p.save);
     return p;
@@ -665,8 +668,8 @@ class Component extends DCLogic {
   // Opening a deck brings along the new words left for today, so they always come first. All decks takes them from the starred one.
   openDeck(deck){
     const plan = this.plan();
-    const from = deck === 'All' ? this.star : deck, open = this.studyDeck(plan);
-    if(from !== plan.deck && this.data.newWordsLeft(plan) && this.data.hasNewWords(this.state.cards, from)) this.takeWordsFrom(from);
+    const from = deck === 'All' && this.data.hasNewWords(this.state.cards, this.star) ? this.star : deck, open = this.studyDeck(plan);
+    if(from !== plan.deck && plan.left && this.data.hasNewWords(this.state.cards, from)) this.takeWordsFrom(from);
     else if(deck === open) return;
     this.setStudyDeck(deck);
   }
@@ -689,15 +692,15 @@ class Component extends DCLogic {
   }
 
   // "Learn 10 more" and "Keep reviewing" add to today only.
-  addExtra(kind){
-    const save = this.plan().save;
-    if(kind === 'fresh') this.saveToday({...save, extra: save.extra.concat(this.pickToday().held.slice(0, 10))});
-    else this.saveToday({...save, reviews: this.plan().reviewedToday.size + this.plan().reviewsLeft + 30 - this.data.REVIEWS_PER_DAY});
-    this.setState({isFlipped:false}, () => kind === 'fresh' ? this.buildQueue() : this.syncQueueWithNewlyDue());
+  learnMore(){
+    this.saveToday(this.data.learnMore(this.state.cards, this.state.newPerDay, this.plan().save, 10, this.now()));
+    const plan = this.plan(), deck = this.studyDeck(plan);
+    if(deck !== 'All' && deck !== plan.deck) this.takeWordsFrom(deck);
+    this.setStudyDeck(deck);
   }
-  // Today's remaining new words now come from this deck, plus more if asked for.
-  takeWordsFrom(deck, more = 0){
-    this.saveToday(this.data.switchLearningDeck(this.state.cards, this.state.newPerDay, this.today, deck, more, this.now()));
+  // Today's remaining new words now come from this deck.
+  takeWordsFrom(deck){
+    this.saveToday(this.data.switchLearningDeck(this.state.cards, this.state.newPerDay, this.today, deck, this.now()));
   }
   onToggleDeckMenu = () => this.setState(s => ({deckMenuOpen: !s.deckMenuOpen}));
   // Each deck's picture (deck-pics.js): yellow on red in Study; on the Decks pages, white on the menu's highlight red (theme.seal).
@@ -720,7 +723,11 @@ class Component extends DCLogic {
     };
   }
   onToggleToday = () => this.setState(s => ({todayOpen: !s.todayOpen}));
-  onKeepReviewing = () => this.addExtra('reviews');
+  onKeepReviewing = () => {
+    const plan = this.plan();
+    this.saveToday({...plan.save, reviews: plan.reviewedToday.size + plan.reviewsLeft + 30 - this.data.REVIEWS_PER_DAY});
+    this.setState({isFlipped:false}, () => this.syncQueueWithNewlyDue());
+  };
   onNewPerDayChange = (e) => {
     const v = e.target.value;
     this.data.Store.set('newPerDay', v);
@@ -1282,9 +1289,10 @@ class Component extends DCLogic {
     const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
       : !home ? `No reviews are due in ${name} right now.`
       : plan.paused && left.held.length ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.'
-      : !left.held.length ? `You've started every word in ${plan.deck === 'All' ? 'your decks' : plan.deck}. Tap the deck name above to pick your next deck.`
+      : plan.left ? `You've started every word in ${name}. Tap the deck name above and open another deck for your last ${plan.left === 1 ? 'new word' : `${plan.left} new words`} today.`
+      : !left.held.length ? `You've started every word in ${name}. Tap the deck name above to pick your next deck.`
       : "You've had your new words for today. More come tomorrow, or you can add some now.";
-    return { title: home ? 'Done for today' : 'Nothing to review here', text, canKeepReviewing: left.reviewsHeld > 0 };
+    return { title: home ? (plan.left ? `Done with ${name}` : 'Done for today') : 'Nothing to review here', text, canKeepReviewing: left.reviewsHeld > 0 };
   }
 
   renderVals(){
@@ -1376,18 +1384,14 @@ class Component extends DCLogic {
     const done = card ? {} : this.doneForNow(plan, studyDeck, picked);
     const isReviewCard = c => !d.isNew(c) && !plan.startedToday.has(d.wordKey(c));
     const todayList = d.wordsOfToday(this.state.cards, plan);
-    // Today's list plus any extra words asked for, shown ten at a time.
-    const extraKeys = new Set(plan.extra), extraCards = new Map();
-    for(const c of this.state.cards){ const k = d.wordKey(c); if(extraKeys.has(k) && !extraCards.has(k)) extraCards.set(k, c); }
-    const extraDone = Array.from(extraCards).filter(([k, c]) => plan.startedToday.has(k) && c.interval > 0).length;
-    const newTotal = todayList.length + extraCards.size, newDone = todayList.filter(w => w.state === 'done').length + extraDone;
+    // Shown ten at a time.
+    const newTotal = plan.goal === Infinity ? todayList.length : plan.goal, newDone = todayList.filter(w => w.state === 'done').length;
     const row = Math.max(0, Math.min(Math.floor(newDone / 10), Math.ceil(newTotal / 10) - 1)) * 10;
     const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track }));
     const reviewsNow = d.pickCards(pool, plan, t).cards.filter(isReviewCard).length;
-    const ten = (n) => Math.min(10, n), studyName = studyDeck === 'All' ? 'All decks' : studyDeck, away = hasCards && studyDeck !== plan.deck;
-    // "Learn 10 more" adds words from the deck on screen. In All decks that's the learning deck, or any deck once it has run out.
-    const fromHere = away && (studyDeck !== 'All' || !picked.held.length);
-    const more = ten(!fromHere ? picked.held.length : new Set(pool.filter(c => d.isNew(c) && !c.suspended).map(d.wordKey)).size);
+    const studyName = studyDeck === 'All' ? 'All decks' : studyDeck;
+    // Offered while the deck on screen still has words that aren't on today's list.
+    const more = pool.some(c => d.isNew(c) && !c.suspended && !plan.words.includes(d.wordKey(c))) ? Math.max(0, Math.min(10, plan.unseen - plan.left)) : 0;
     const noLimit = this.state.newPerDay === Infinity;
     const isNewToday = card && (d.isNew(card) || plan.startedToday.has(d.wordKey(card)));
     const todayLook = {
@@ -1563,10 +1567,10 @@ class Component extends DCLogic {
         todayList.length > 40 ? `And ${todayList.length - 40} more.` : '',
         todayList.length ? '✓ done, ↻ coming back today, dashed still to come.'
           : plan.paused ? 'You have a lot to review today, so new words are paused.' : "You've started every word in this deck. Pick your next one.",
-        todayList.length && !plan.paused && !noLimit && todayList.length < this.state.newPerDay ? "That's all the new words left in this deck." : '',
-        plan.extra.length ? 'Extra words today mean more reviews over the next few days.' : ''
+        todayList.length && !noLimit && todayList.length < newTotal ? `This deck has no more new words. Open another one for the last ${newTotal - todayList.length}.` : '',
+        plan.save.more ? 'Extra words today mean more reviews over the next few days.' : ''
       ].filter(Boolean).join(' '),
-      canKeepReviewing: done.canKeepReviewing, onLearnMore: () => fromHere ? (this.takeWordsFrom(studyDeck, 10), this.setStudyDeck(studyDeck)) : this.addExtra('fresh'), onKeepReviewing: this.onKeepReviewing,
+      canKeepReviewing: done.canKeepReviewing, onLearnMore: () => this.learnMore(), onKeepReviewing: this.onKeepReviewing,
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,
