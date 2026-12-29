@@ -671,14 +671,11 @@ class Component extends DCLogic {
     this.setState({queue: this.pickToday().cards.map(c => c.id), qIndex:0});
   }
 
-  // Adds cards that have become due, and drops ones that no longer need studying today.
+  // Brings the order up to date as cards become due, without changing the card on screen.
   syncQueueWithNewlyDue(){
-    const today = this.pickToday(), ids = today.cards.map(c => c.id);
-    const want = new Set(ids), have = new Set(this.state.queue);
-    const again = new Set(this.state.cards.filter(c => c.interval === 0 && c.reviewLog && c.reviewLog.length).map(c => c.id));
-    const kept = this.state.queue.filter(id => want.has(id) || (!today.newFirst && again.has(id)));
-    const queue = kept.concat(ids.filter(id => !have.has(id)));
-    if(queue.length !== this.state.queue.length || queue.some((id, i) => id !== this.state.queue[i])) this.setState({queue});
+    const ids = this.pickToday().cards.map(c => c.id), open = this.currentCard();
+    const queue = open && ids.includes(open.id) ? [open.id].concat(ids.filter(id => id !== open.id)) : ids;
+    if(this.state.qIndex || queue.length !== this.state.queue.length || queue.some((id, i) => id !== this.state.queue[i])) this.setState({queue, qIndex:0});
   }
 
   // "Learn 10 more" and "Keep reviewing" add to today only.
@@ -792,16 +789,8 @@ class Component extends DCLogic {
     this.data.shareProgress(card, this.state.cards);
     this.saveCards();
     if(rating === 'good' || rating === 'easy') this.celebrate();
-    let queue = this.state.queue.slice();
-    let qIndex = this.state.qIndex;
-    queue.splice(qIndex, 1);
-    if(rating === 'again'){
-      const insertAt = Math.min(queue.length, qIndex + 3);
-      queue.splice(insertAt, 0, card.id);
-    }
-    this.setState({suppressFlipAnim:true, queue, isFlipped:false, cards: this.state.cards.slice()}, () => {
-      this.syncQueueWithNewlyDue();
-      if(this.state.qIndex >= this.state.queue.length) this.setState({qIndex: Math.max(0, this.state.queue.length - 1)});
+    this.setState({suppressFlipAnim:true, isFlipped:false, cards: this.state.cards.slice()}, () => {
+      this.buildQueue();
       requestAnimationFrame(() => requestAnimationFrame(() => this.setState({suppressFlipAnim:false})));
     });
   };
@@ -1274,15 +1263,10 @@ class Component extends DCLogic {
   }
 
   // What Learn says when there is nothing left to show.
-  doneForNow(pool, plan, deck, left, t){
+  doneForNow(plan, deck, left){
     const d = this.data, name = deck === 'All' ? 'your decks' : deck;
     const words = n => n === 1 ? '1 word' : `${n} words`;
     const home = deck === 'All' || plan.deck === 'All' || deck === plan.deck;
-    const soon = pool.filter(c => !c.suspended && !d.isNew(c) && c.interval === 0 && c.due > t);
-    if(soon.length){
-      const mins = Math.max(1, Math.ceil((Math.min(...soon.map(c => c.due)) - t) / 60000));
-      return { title:'Nearly done', text: `${words(soon.length)} will be back in about ${mins} min. You can wait here or come back later.`, canKeepReviewing: left.reviewsHeld > 0 };
-    }
     const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
       : !home ? `No reviews are due in ${name} right now.`
       : plan.paused && left.held.length ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.'
@@ -1376,7 +1360,7 @@ class Component extends DCLogic {
     // Review
     const card = this.currentCard();
     const picked = d.pickForDeck(this.state.cards, plan, studyDeck, t);
-    const done = card ? {} : this.doneForNow(pool, plan, studyDeck, picked, t);
+    const done = card ? {} : this.doneForNow(plan, studyDeck, picked);
     const isReviewCard = c => !d.isNew(c) && !plan.startedToday.has(d.wordKey(c));
     const here = new Set(pool.map(d.wordKey));
     const otherReviews = card || studyDeck === 'All' ? 0 : new Set(d.pickCards(this.state.cards, plan, t).cards.concat(d.pickForDeck(this.state.cards, plan, 'All', t).cards).filter(c => !d.isNew(c)).map(d.wordKey).filter(k => !here.has(k))).size;

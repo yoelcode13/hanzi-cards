@@ -137,14 +137,15 @@ test('Study shows one deck: no cards from other decks, and new words only from t
   for(const list of [f, h]) for(let i = 0; i < 3; i++) Object.assign(list[i], { interval: 3, reps: 1, gotIt: true, reviewLog: [{ rating: 'good', ts: at(1) }], due: at(4, 4) });
   let saved = { day: 0, deck: 'Feelings', words: [], extra: [], reviews: 0 }; const now = at(5);
   const plan = () => { const p = T.todayPlan(cards, 10, saved, now); saved = p.save; return p; }, see = (d) => T.pickForDeck(cards, plan(), d, now);
-  assert.equal(see('Feelings').cards.length, 10); assert.ok(see('Feelings').cards.every(T.isNew));   // reviews wait assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
+  assert.equal(see('Feelings').cards.length, 13); assert.ok(see('Feelings').cards.slice(0, 10).every(T.isNew));   // new words first assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
   assert.deepEqual(see('HSK 1').cards.map(c => c.id), h.slice(0, 3).map(c => c.id));
-  assert.equal(see(T.ALL_DECKS).cards.length, 10);
+  assert.equal(see(T.ALL_DECKS).cards.length, 16); assert.ok(see(T.ALL_DECKS).cards.slice(0, 10).every(T.isNew));
   assert.equal(T.newWordsLeft(plan()), 10);
   const todays = see('Feelings').cards.filter(T.isNew);
   todays.slice(0, 9).forEach(c => T.review(c, 'good', now)); T.review(todays[9], 'again', now);
-  assert.deepEqual(see('Feelings').cards, [todays[9]]);   // Again: back right away, and still before any review
-  T.review(todays[9], 'hard', now); assert.deepEqual(see(T.ALL_DECKS).cards, [todays[9]]);
+  // A missed word waits behind the reviews, goes to the front once it's due, and comes back early if nothing else is left.
+  assert.equal(see('Feelings').cards.length, 4); assert.equal(see('Feelings').cards[3], todays[9]); assert.equal(see(T.ALL_DECKS).cards[6], todays[9]);
+  const soon = T.pickForDeck(cards, plan(), 'Feelings', now + 3 * 60000).cards; assert.equal(soon.length, 4); assert.equal(soon[0], todays[9]);
   T.review(todays[9], 'good', now); assert.equal(see('Feelings').cards.length, 3); assert.equal(see(T.ALL_DECKS).cards.length, 6);
   assert.equal(T.newWordsLeft(plan()), 0);
   saved = T.switchLearningDeck(cards, 10, saved, 'HSK 1', 10, now);
