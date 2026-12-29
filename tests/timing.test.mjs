@@ -137,12 +137,15 @@ test('Study shows one deck: no cards from other decks, and new words only from t
   for(const list of [f, h]) for(let i = 0; i < 3; i++) Object.assign(list[i], { interval: 3, reps: 1, gotIt: true, reviewLog: [{ rating: 'good', ts: at(1) }], due: at(4, 4) });
   let saved = { day: 0, deck: 'Feelings', words: [], extra: [], reviews: 0 }; const now = at(5);
   const plan = () => { const p = T.todayPlan(cards, 10, saved, now); saved = p.save; return p; }, see = (d) => T.pickForDeck(cards, plan(), d, now);
-  assert.equal(see('Feelings').cards.length, 13); assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
+  assert.equal(see('Feelings').cards.length, 10); assert.ok(see('Feelings').cards.every(T.isNew));   // reviews wait assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
   assert.deepEqual(see('HSK 1').cards.map(c => c.id), h.slice(0, 3).map(c => c.id));
-  assert.equal(see(T.ALL_DECKS).cards.length, 16);
+  assert.equal(see(T.ALL_DECKS).cards.length, 10);
   assert.equal(T.newWordsLeft(plan()), 10);
   const todays = see('Feelings').cards.filter(T.isNew);
   todays.slice(0, 9).forEach(c => T.review(c, 'good', now)); T.review(todays[9], 'again', now);
+  assert.deepEqual(see('Feelings').cards, [todays[9]]);   // Again: back right away, and still before any review
+  T.review(todays[9], 'hard', now); assert.deepEqual(see(T.ALL_DECKS).cards, [todays[9]]);
+  T.review(todays[9], 'good', now); assert.equal(see('Feelings').cards.length, 3); assert.equal(see(T.ALL_DECKS).cards.length, 6);
   assert.equal(T.newWordsLeft(plan()), 0);
   saved = T.switchLearningDeck(cards, 10, saved, 'HSK 1', 10, now);
   const p = plan(); assert.equal(p.deck, 'HSK 1'); assert.equal(p.words.length, 10); assert.equal(T.newWordsLeft(p), 10);

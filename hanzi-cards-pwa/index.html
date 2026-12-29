@@ -111,12 +111,6 @@
       </sc-if>
     </div>
     </sc-if>
-    <sc-if value="{{ deckNote }}" hint-placeholder-val="{{ false }}">
-    <div style="margin-bottom:12px; padding:14px 16px; background:{{ theme.card }}; border-radius:16px;">
-      <p style="margin:0; font-size:15px; line-height:1.45; font-weight:700;">{{ deckNote }}</p>
-      <sc-if value="{{ deckNoteLabel }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onDeckNote }}" style="margin-top:10px; width:100%; min-height:46px; padding:6px 14px; border:none; border-radius:13px; background:#FFD071; color:#3A2420; font-size:15px; line-height:1.3; font-weight:800; cursor:pointer;">{{ deckNoteLabel }}</button></sc-if>
-    </div>
-    </sc-if>
     <sc-if value="{{ hasReviewCard }}" hint-placeholder-val="{{ true }}">
       <div class="study-card" style="display:flex; perspective:1600px;">
         <div class="flip-card" onClick="{{ onFlipCard }}" style="position:relative; flex:1; display:grid; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transition:{{ reviewFlipTransition }}; cursor:pointer; transform:{{ reviewFlipTransform }};">
@@ -424,7 +418,7 @@
   <div onClick="{{ onToggleDeckMenu }}" style="position:fixed; inset:0; z-index:40; background:rgba(42,24,20,0.45);"></div>
   <div role="dialog" aria-label="Choose a deck to study" style="position:fixed; z-index:41; top:calc(env(safe-area-inset-top) + 72px); left:50%; transform:translateX(-50%); width:min(416px, calc(100vw - 24px)); max-height:calc(100vh - env(safe-area-inset-top) - 100px); overflow-y:auto; padding:18px 12px 12px; background:{{ theme.card }}; border-radius:20px;">
     <h2 style="margin:0 8px 4px; font-size:18px; line-height:1.3; font-weight:800;">Which deck do you want to study?</h2>
-    <p style="margin:0 8px 12px; font-size:14px; line-height:1.4; font-weight:600; color:{{ theme.inkSoft }};">Tap a deck to see its cards. Tap a star to get today's new words from that deck.{{ fadedStars }}</p>
+    <p style="margin:0 8px 12px; font-size:14px; line-height:1.4; font-weight:600; color:{{ theme.inkSoft }};">You'll only see cards from the deck you pick. The star shows where new words come from.{{ fadedStars }}</p>
     <sc-for list="{{ deckMenu }}" as="d" hint-placeholder-count="3">
       <div style="display:flex; align-items:center; border-radius:14px; background:{{ d.bg }};">
       <button type="button" onClick="{{ d.onPick }}" aria-pressed="{{ d.pressed }}" style="flex:1; min-width:0; min-height:70px; display:flex; align-items:center; gap:12px; padding:8px 0 8px 8px; border:none; border-radius:14px; background:none; color:{{ theme.ink }}; text-align:left; cursor:pointer;">
@@ -660,6 +654,12 @@ class Component extends DCLogic {
     const ok = pick && pick.day === plan.today && (pick.deck === 'All' || this.state.cards.some(c => (c.deck || 'General') === pick.deck));
     return ok ? pick.deck : plan.deck;
   }
+  // Opening a deck brings along the new words left for today, so they always come first.
+  openDeck(deck){
+    const plan = this.plan();
+    if(deck !== 'All' && deck !== plan.deck && this.data.newWordsLeft(plan) && this.data.hasNewWords(this.state.cards, deck)) this.setLearningDeck(deck);
+    else if(deck !== this.studyDeck(plan)) this.setStudyDeck(deck);
+  }
   setStudyDeck(deck){
     this.studyPick = { day: this.plan().today, deck };
     this.data.Store.set('studyDeck', JSON.stringify(this.studyPick));
@@ -673,10 +673,10 @@ class Component extends DCLogic {
 
   // Adds cards that have become due, and drops ones that no longer need studying today.
   syncQueueWithNewlyDue(){
-    const ids = this.pickToday().cards.map(c => c.id);
+    const today = this.pickToday(), ids = today.cards.map(c => c.id);
     const want = new Set(ids), have = new Set(this.state.queue);
     const again = new Set(this.state.cards.filter(c => c.interval === 0 && c.reviewLog && c.reviewLog.length).map(c => c.id));
-    const kept = this.state.queue.filter(id => want.has(id) || again.has(id));
+    const kept = this.state.queue.filter(id => want.has(id) || (!today.newFirst && again.has(id)));
     const queue = kept.concat(ids.filter(id => !have.has(id)));
     if(queue.length !== this.state.queue.length || queue.some((id, i) => id !== this.state.queue[i])) this.setState({queue});
   }
@@ -686,8 +686,7 @@ class Component extends DCLogic {
     const save = this.plan().save;
     if(kind === 'fresh') this.saveToday({...save, extra: save.extra.concat(this.pickToday().held.slice(0, 10))});
     else this.saveToday({...save, reviews: this.plan().reviewedToday.size + this.plan().reviewsLeft + 30 - this.data.REVIEWS_PER_DAY});
-    this.forceUpdate();
-    this.syncQueueWithNewlyDue();   // keeps the card you're on
+    this.setState({isFlipped:false}, () => kind === 'fresh' ? this.buildQueue() : this.syncQueueWithNewlyDue());
   }
   setLearningDeck(deck, more = 0){
     this.saveToday(this.data.switchLearningDeck(this.state.cards, this.state.newPerDay, this.today, deck, more, this.now()));
@@ -713,7 +712,6 @@ class Component extends DCLogic {
       meaningSize: len <= 18 ? '30px' : len <= 40 ? '23px' : '18px'
     };
   }
-  onLearnMore = () => this.addExtra('fresh');
   onToggleToday = () => this.setState(s => ({todayOpen: !s.todayOpen}));
   onKeepReviewing = () => this.addExtra('reviews');
   onNewPerDayChange = (e) => {
@@ -1300,7 +1298,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
-        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, deckNote:'', deckNoteLabel:'', onDeckNote:()=>{}, otherReviewsLabel:'', onOtherReviews:()=>{}, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, otherReviewsLabel:'', onOtherReviews:()=>{}, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         barText:'', barUndo:false, onBarUndo:()=>{}, deckChips:[], deckNames:[], wordCount:'', hasRows:false, browseMore:'', onBrowseMore:()=>{}, practicePic:'', practiceStar:false, learnPrevFade:1, learnNextFade:1,
@@ -1341,7 +1339,6 @@ class Component extends DCLogic {
       key, label, pressed: view === key ? 'true' : 'false', bg: view === key ? '#FFD071' : theme.card, color: view === key ? '#3A2420' : theme.ink,
       onClick: () => this.setView(key) }));
     const hasCards = this.state.cards.length > 0;
-    const learningName = plan.deck === 'All' ? 'All decks' : plan.deck;
     const uniqueWords = () => Array.from(new Map(this.state.cards.map(c => [d.wordKey(c), c])).values());
     const deckMenu = !this.state.deckMenuOpen ? [] : (deckNames.length > 1 || plan.deck === 'All' ? ['All'] : []).concat(deckNames).map(n => {
       const inIt = n === 'All' ? uniqueWords() : inDeck(n), learned = inIt.filter(c => c.learned).length, on = n === studyDeck, star = n === plan.deck, canStar = !star && d.hasNewWords(this.state.cards, n), label = n === 'All' ? 'All decks' : n;
@@ -1350,7 +1347,7 @@ class Component extends DCLogic {
         starOff: star || canStar ? 'false' : 'true', starFade: star || canStar ? 1 : 0.28, starCursor: canStar ? 'pointer' : 'default',
         onStar: () => { if(!canStar) return; this.setState({deckMenuOpen:false}); this.setLearningDeck(n); }, pic: this.deckPic(n, 'study'), count: `${learned} of ${inIt.length} learned`, pct: Math.round(100 * learned / Math.max(1, inIt.length)),
         pressed: on ? 'true' : 'false', bg: on ? theme.chip : 'transparent',
-        onPick: () => { this.setState({deckMenuOpen:false}); if(!on) this.setStudyDeck(n); } };
+        onPick: () => { this.setState({deckMenuOpen:false}); this.openDeck(n); } };
     });
 
     // Starter decks
@@ -1382,7 +1379,7 @@ class Component extends DCLogic {
     const done = card ? {} : this.doneForNow(pool, plan, studyDeck, picked, t);
     const isReviewCard = c => !d.isNew(c) && !plan.startedToday.has(d.wordKey(c));
     const here = new Set(pool.map(d.wordKey));
-    const otherReviews = card || studyDeck === 'All' ? 0 : d.pickForDeck(this.state.cards, plan, 'All', t).cards.filter(c => !d.isNew(c) && !here.has(d.wordKey(c))).length;
+    const otherReviews = card || studyDeck === 'All' ? 0 : new Set(d.pickCards(this.state.cards, plan, t).cards.concat(d.pickForDeck(this.state.cards, plan, 'All', t).cards).filter(c => !d.isNew(c)).map(d.wordKey).filter(k => !here.has(k))).size;
     const todayList = d.wordsOfToday(this.state.cards, plan);
     // Today's list plus any extra words asked for, shown ten at a time.
     const extraKeys = new Set(plan.extra), extraCards = new Map();
@@ -1391,22 +1388,11 @@ class Component extends DCLogic {
     const newTotal = todayList.length + extraCards.size, newDone = todayList.filter(w => w.state === 'done').length + extraDone;
     const row = Math.max(0, Math.min(Math.floor(newDone / 10), Math.ceil(newTotal / 10) - 1)) * 10;
     const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track }));
-    const reviewsNow = picked.cards.filter(isReviewCard).length;
-    // In a deck that isn't the learning deck: offer to learn what's left of today's new words here.
+    const reviewsNow = d.pickCards(pool, plan, t).cards.filter(isReviewCard).length;
     const ten = (n) => Math.min(10, n), studyName = studyDeck === 'All' ? 'All decks' : studyDeck, away = hasCards && studyDeck !== plan.deck;
-    const newLeft = away ? d.newWordsLeft(plan) : 0;
-    const allFresh = away ? new Set(pool.filter(c => d.isNew(c) && !c.suspended).map(d.wordKey)).size : 0, freshHere = newLeft ? Math.min(newLeft, allFresh) : ten(allFresh);
-    const more = away && (studyDeck !== 'All' || (!newLeft && freshHere)) ? 0 : ten(picked.held.length);
-    let note = {};
-    const newWordsText = n => `${n} new ${n === 1 ? 'word' : 'words'}`;
-    if(away && newLeft && studyDeck !== 'All') note = freshHere ? {
-      text: `You have ${newWordsText(newLeft)} left today, coming from ${learningName}. Want to learn ${freshHere < newLeft ? 'some' : newLeft === 1 ? 'it' : 'them'} from ${studyName} instead?`,
-      label: `★ Learn ${newWordsText(freshHere)} here`, go: () => this.setLearningDeck(studyDeck) } : {
-      text: `You've started every word in ${studyName}. You have ${newWordsText(newLeft)} left today in ${learningName}.`,
-      label: `Go to ${learningName}`, go: () => this.setStudyDeck(plan.deck) };
-    else if(away && !newLeft && freshHere) note = {
-      text: studyDeck === 'All' ? `Want more? New words can come from all your decks instead of just ${learningName}.` : `${plan.words.length ? `You've finished today's new words in ${learningName}.` : `There are no new words in ${learningName} today.`} Want to make ${studyName} your learning deck?`,
-      label: studyDeck === 'All' ? `Learn ${freshHere} from all decks` : `★ Learn ${newWordsText(freshHere)} here`, go: () => this.setLearningDeck(studyDeck, 10) };
+    // "Learn 10 more" adds words from the deck on screen. In All decks that's the learning deck, or any deck once it has run out.
+    const fromHere = away && (studyDeck !== 'All' || !picked.held.length);
+    const more = ten(!fromHere ? picked.held.length : new Set(pool.filter(c => d.isNew(c) && !c.suspended).map(d.wordKey)).size);
     const noLimit = this.state.newPerDay === Infinity;
     const isNewToday = card && (d.isNew(card) || plan.startedToday.has(d.wordKey(card)));
     const todayLook = {
@@ -1571,12 +1557,12 @@ class Component extends DCLogic {
       deckMenuOpen: this.state.deckMenuOpen, deckMenu, onToggleDeckMenu: this.onToggleDeckMenu, deckSwitchLabel: `Studying ${studyName}. Change deck`,
       learningPic: hasCards ? this.deckPic(studyDeck, 'study') : '',
       fadedStars: deckMenu.some(m => m.starOff === 'true') ? ' Faded stars have no new words left.' : '',
-      studyDeckName: studyName, onLearningDeck: studyDeck === plan.deck, deckNote: note.text || '', deckNoteLabel: note.label || '', onDeckNote: note.go,
+      studyDeckName: studyName, onLearningDeck: studyDeck === plan.deck,
       otherReviewsLabel: otherReviews ? `Review ${otherReviews} from other decks` : '', onOtherReviews: () => this.setStudyDeck('All'),
       dashes, dashLabel: `${newDone} of ${newTotal} new words done`, reviewsText: reviewsNow === 1 ? '1 review' : `${reviewsNow} reviews`,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
       canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
-      showToday: this.state.view === 'review' && hasCards && (!away || studyDeck === 'All'), todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
+      showToday: this.state.view === 'review' && hasCards, todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
       todayCount: newTotal ? `${newDone} of ${newTotal} new words` : 'No new words today',
       todayWords: todayList.slice(0, 40).map(w => ({ hanzi: w.card.hanzi, ...todayLook[w.state] })),
       todayNote: [
@@ -1586,7 +1572,7 @@ class Component extends DCLogic {
         todayList.length && !plan.paused && !noLimit && todayList.length < this.state.newPerDay ? "That's all the new words left in this deck." : '',
         plan.extra.length ? 'Extra words today mean more reviews over the next few days.' : ''
       ].filter(Boolean).join(' '),
-      canKeepReviewing: done.canKeepReviewing, onLearnMore: this.onLearnMore, onKeepReviewing: this.onKeepReviewing,
+      canKeepReviewing: done.canKeepReviewing, onLearnMore: () => fromHere ? this.setLearningDeck(studyDeck, 10) : this.addExtra('fresh'), onKeepReviewing: this.onKeepReviewing,
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,

@@ -228,12 +228,23 @@ export function pickCards(pool, plan, now = Date.now()){
 }
 
 // Study shows one deck at a time (or all of them). New words only ever come from the learning deck.
+// They come first: reviews wait until every new word here has had a Good or Easy, so a word marked
+// Again or Hard comes round again at the end of the new words.
 export function pickForDeck(cards, plan, deck, now = Date.now()){
   const inDeck = deck === ALL_DECKS ? cards : cards.filter(c => deckOf(c) === deck);
   const home = deck === ALL_DECKS || plan.deck === ALL_DECKS || deck === plan.deck;
   const picked = pickCards(home ? inDeck : inDeck.filter(c => !isNew(c)), plan, now);
   const source = deck === ALL_DECKS && plan.deck !== ALL_DECKS ? cards.filter(c => deckOf(c) === plan.deck) : inDeck;
-  return { ...picked, held: pickCards(source, plan, now).held };
+  const fresh = picked.cards.filter(isNew), used = new Set(), again = [];
+  for(const c of inDeck){
+    const key = wordKey(c);
+    if(used.has(key) || c.suspended || isNew(c) || c.interval > 0 || !plan.startedToday.has(key)) continue;
+    used.add(key); again.push(c);
+  }
+  again.sort((a, b) => a.due - b.due);
+  const newFirst = fresh.length + again.length > 0;
+  return { ...picked, newFirst, held: pickCards(source, plan, now).held,
+    cards: newFirst ? again.filter(c => c.due <= now).concat(fresh, again.filter(c => c.due > now)) : picked.cards };
 }
 
 // How many of today's new words haven't been started. These move along when the learning deck changes.
