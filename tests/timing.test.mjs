@@ -45,10 +45,10 @@ test('10 new words a day from the learning deck only; others are optional', () =
   assert.equal(app.see(at(1), B).cards.length, 0);
   const list = p.plan.words.slice();
   p.cards.forEach((c, i) => { T.review(c, i % 3 ? 'good' : 'again', at(1, 20, i)); assert.deepEqual(app.see(at(1, 20, i)).plan.words, list); });
-  app.set({ extra: app.see(at(1, 21), B).held.slice(0, 10) });
-  p = app.see(at(1, 21), B); assert.equal(p.cards.length, 10); assert.deepEqual(p.plan.words, list);   // extra words aren't on the list
-  p.cards.slice(0, 3).forEach(c => T.review(c, 'good', at(1, 21))); assert.deepEqual(app.see(at(1, 21)).plan.words, list);
-  p = app.see(at(2)); assert.equal(p.plan.deck, 'A'); assert.equal(p.plan.words.length, 10); assert.equal(p.plan.extra.length, 0); assert.ok(!p.plan.words.some(k => list.includes(k)));
+  app.set(T.switchLearningDeck(cards, 10, T.learnMore(cards, 10, app.see(at(1, 21)).plan.save, 10, at(1, 21)), 'B', at(1, 21)));
+  p = app.see(at(1, 21), B); assert.equal(p.cards.length, 10); assert.equal(p.plan.goal, 20); assert.deepEqual(p.plan.words.slice(0, 10), list);
+  p.cards.slice(0, 3).forEach(c => T.review(c, 'good', at(1, 21))); assert.equal(app.see(at(1, 21)).plan.goal, 20); app.set({ deck: 'A' });
+  p = app.see(at(2)); assert.equal(p.plan.words.length, 10); assert.equal(p.plan.goal, 10); assert.ok(!p.plan.words.some(k => list.includes(k)));
   const all = runner(cards, Infinity); all.set({ deck: 'A' }); assert.equal(all.see(at(3)).plan.words.length, 11);   // no limit
 });
 test('changing the learning deck keeps started words and never gives more than 10', () => {
@@ -120,7 +120,7 @@ test('words that jumped too far are brought back; fine ones and ticked ones are 
 
 test('All decks: an even mix, a fixed list for the day, and decks that waited longest go first', () => {
   const cards = ['A', 'B', 'C'].flatMap((deck, d) => [...Array(d ? 8 : 2)].map((_, i) => card({ deck, due: at(1, 8) + d * 100 + i })));
-  const saved = { day: 0, deck: T.ALL_DECKS, words: [], extra: [], reviews: 0 }, now = at(1);
+  const saved = { day: 0, deck: T.ALL_DECKS, words: [], reviews: 0 }, now = at(1);
   const p = T.todayPlan(cards, 10, saved, now), of = (plan) => T.wordsOfToday(cards, plan).map(w => w.card.deck);
   assert.equal(p.deck, T.ALL_DECKS);
   assert.deepEqual(of(p), ['A', 'B', 'C', 'A', 'B', 'C', 'B', 'C', 'B', 'C']);
@@ -135,44 +135,45 @@ test('All decks: an even mix, a fixed list for the day, and decks that waited lo
 test('Study shows one deck: no cards from other decks, and new words only from the learning deck', () => {
   const deck = (name, n) => [...Array(n)].map(() => card({ deck: name })), f = deck('Feelings', 25), h = deck('HSK 1', 25), cards = f.concat(h);
   for(const list of [f, h]) for(let i = 0; i < 3; i++) Object.assign(list[i], { interval: 3, reps: 1, gotIt: true, reviewLog: [{ rating: 'good', ts: at(1) }], due: at(4, 4) });
-  let saved = { day: 0, deck: 'Feelings', words: [], extra: [], reviews: 0 }; const now = at(5);
+  let saved = { day: 0, deck: 'Feelings', words: [], reviews: 0 }; const now = at(5);
   const plan = () => { const p = T.todayPlan(cards, 10, saved, now); saved = p.save; return p; }, see = (d) => T.pickForDeck(cards, plan(), d, now);
   assert.equal(see('Feelings').cards.length, 13); assert.ok(see('Feelings').cards.slice(0, 10).every(T.isNew));   // new words first assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
   assert.deepEqual(see('HSK 1').cards.map(c => c.id), h.slice(0, 3).map(c => c.id));
   assert.equal(see(T.ALL_DECKS).cards.length, 16); assert.ok(see(T.ALL_DECKS).cards.slice(0, 10).every(T.isNew));
-  assert.equal(T.newWordsLeft(plan()), 10);
+  assert.equal(plan().left, 10);
   const todays = see('Feelings').cards.filter(T.isNew);
   todays.slice(0, 9).forEach(c => T.review(c, 'good', now)); T.review(todays[9], 'again', now);
   // A missed word waits behind the reviews, goes to the front once it's due, and comes back early if nothing else is left.
   assert.equal(see('Feelings').cards.length, 4); assert.equal(see('Feelings').cards[3], todays[9]); assert.equal(see(T.ALL_DECKS).cards[6], todays[9]);
   const soon = T.pickForDeck(cards, plan(), 'Feelings', now + 3 * 60000).cards; assert.equal(soon.length, 4); assert.equal(soon[0], todays[9]);
   T.review(todays[9], 'good', now); assert.equal(see('Feelings').cards.length, 3); assert.equal(see(T.ALL_DECKS).cards.length, 6);
-  assert.equal(T.newWordsLeft(plan()), 0);
-  saved = T.switchLearningDeck(cards, 10, saved, 'HSK 1', 10, now);
-  const p = plan(); assert.equal(p.deck, 'HSK 1'); assert.equal(p.words.length, 10); assert.equal(T.newWordsLeft(p), 10);
+  assert.equal(plan().left, 0);
+  saved = T.switchLearningDeck(cards, 10, T.learnMore(cards, 10, saved, 10, now), 'HSK 1', now);
+  const p = plan(); assert.equal(p.deck, 'HSK 1'); assert.equal(p.goal, 20); assert.equal(p.left, 10);
   assert.equal(see('HSK 1').cards.filter(T.isNew).length, 10); assert.ok(!see('Feelings').cards.some(T.isNew));
   // Tomorrow's ten come from the new learning deck.
   assert.ok(T.wordsOfToday(cards, T.todayPlan(cards, 10, saved, at(6))).every(w => w.card.deck === 'HSK 1'));
 });
-test('switching when the learning deck ran out still adds ten in total', () => {
+test('switching when a deck ran out: still ten in total', () => {
   const cards = [...Array(4)].map(() => card({ deck: 'A' })).concat([...Array(30)].map(() => card({ deck: 'B' }))), now = at(1);
   let saved = T.todayPlan(cards, 10, null, now).save; cards.slice(0, 4).forEach(c => T.review(c, 'good', now));
-  saved = T.switchLearningDeck(cards, 10, saved, 'B', 10, now);
-  assert.equal(T.pickForDeck(cards, T.todayPlan(cards, 10, saved, now), 'B', now).cards.length, 10);
+  saved = T.switchLearningDeck(cards, 10, saved, 'B', now);
+  assert.equal(T.pickForDeck(cards, T.todayPlan(cards, 10, saved, now), 'B', now).cards.length, 6);
 });
 
 test("today's new words can be split between decks", () => {
   const deck = (name, n) => [...Array(n)].map(() => card({ deck: name })), cards = deck('Feelings', 21).concat(deck('Food', 21), deck('Tiny', 2)), now = at(1);
-  let saved = { day: 0, deck: 'Feelings', words: [], extra: [], reviews: 0 };
+  let saved = { day: 0, deck: 'Feelings', words: [], reviews: 0 };
   const plan = () => { const p = T.todayPlan(cards, 10, saved, now); saved = p.save; return p; };
   const learn = (n) => { const p = plan(), fresh = T.pickForDeck(cards, p, p.deck, now).cards.filter(T.isNew).slice(0, n); assert.equal(fresh.length, n); assert.ok(fresh.every(c => c.deck === p.deck)); fresh.forEach(c => T.review(c, 'good', now)); };
-  const go = (d) => { saved = T.switchLearningDeck(cards, 10, saved, d, 0, now); };
-  learn(5); go('Food'); assert.equal(T.newWordsLeft(plan()), 5);
-  learn(3); go('Feelings'); assert.equal(T.newWordsLeft(plan()), 2);
-  learn(2); assert.equal(T.newWordsLeft(plan()), 0); assert.equal(T.wordsOfToday(cards, plan()).length, 10);
-  go('Food'); assert.equal(T.newWordsLeft(plan()), 0);   // moving the star alone adds nothing
-  saved = T.switchLearningDeck(cards, 10, saved, 'Food', 10, now); learn(4);
-  go('Feelings'); assert.equal(T.newWordsLeft(plan()), 6);   // extra words move too
-  go('Tiny'); assert.equal(T.newWordsLeft(plan()), 2); learn(2);
+  const go = (d) => { saved = T.switchLearningDeck(cards, 10, saved, d, now); };
+  learn(5); go('Food'); assert.equal(plan().left, 5);
+  learn(3); go('Feelings'); assert.equal(plan().left, 2);
+  learn(2); assert.equal(plan().left, 0); assert.equal(T.wordsOfToday(cards, plan()).length, 10);
+  go('Food'); assert.equal(plan().left, 0);   // moving the star alone adds nothing
+  saved = T.switchLearningDeck(cards, 10, T.learnMore(cards, 10, saved, 10, now), 'Food', now); learn(4);
+  go('Feelings'); assert.equal(plan().left, 6);   // extra words move too
+  go('Tiny'); assert.equal(plan().left, 6); assert.equal(plan().goal, 20); learn(2); assert.equal(plan().left, 4);   // a small deck doesn't shrink the goal
+  go('Food'); assert.equal(plan().goal, 20); learn(4); assert.equal(plan().left, 0);
   assert.ok(!T.hasNewWords(cards, 'Tiny') && T.hasNewWords(cards, 'Food') && T.hasNewWords(cards, T.ALL_DECKS));
 });
