@@ -227,6 +227,35 @@ export function pickCards(pool, plan, now = Date.now()){
   };
 }
 
+// Study shows one deck at a time (or all of them). New words only ever come from the learning deck.
+export function pickForDeck(cards, plan, deck, now = Date.now()){
+  const inDeck = deck === ALL_DECKS ? cards : cards.filter(c => deckOf(c) === deck);
+  const home = deck === ALL_DECKS || plan.deck === ALL_DECKS || deck === plan.deck;
+  const picked = pickCards(home ? inDeck : inDeck.filter(c => !isNew(c)), plan, now);
+  const source = deck === ALL_DECKS && plan.deck !== ALL_DECKS ? cards.filter(c => deckOf(c) === plan.deck) : inDeck;
+  return { ...picked, held: pickCards(source, plan, now).held };
+}
+
+// How many of today's new words from the learning deck aren't done yet.
+export function newWordsLeft(cards, plan){
+  const today = new Set(plan.words.concat(plan.extra)), left = new Set();
+  for(const c of cards){
+    const key = wordKey(c);
+    if(today.has(key) && !c.suspended && (plan.deck === ALL_DECKS || deckOf(c) === plan.deck) && !(plan.startedToday.has(key) && c.interval > 0)) left.add(key);
+  }
+  return left.size;
+}
+
+// Makes another deck the learning deck. Words already started today stay on the list.
+// With more > 0, that many new words from it are ready to learn now.
+export function switchLearningDeck(cards, newPerDay, saved, deck, more = 0, now = Date.now()){
+  const before = todayPlan(cards, newPerDay, saved, now), started = (k) => before.startedToday.has(k);
+  const save = { ...before.save, deck, words: before.words.filter(started), extra: before.extra.filter(started) };
+  const plan = todayPlan(cards, newPerDay, save, now);
+  const add = Math.max(0, more - plan.words.filter(k => !started(k)).length);
+  return { ...plan.save, extra: plan.extra.concat(pickForDeck(cards, plan, deck, now).held.slice(0, add)) };
+}
+
 // Today's list with how each word is going.
 export function wordsOfToday(cards, plan){
   const byKey = new Map();
