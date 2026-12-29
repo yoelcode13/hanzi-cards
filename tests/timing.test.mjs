@@ -131,3 +131,29 @@ test('All decks: an even mix, a fixed list for the day, and decks that waited lo
   assert.equal(T.pickCards(cards, p, now).held.length, 18 - 10);
   assert.equal(T.todayPlan(cards, 10, { ...saved, deck: 'B' }, now).words.length, 9);   // its 8, plus the one started today
 });
+
+test('Study shows one deck: no cards from other decks, and new words only from the learning deck', () => {
+  const deck = (name, n) => [...Array(n)].map(() => card({ deck: name })), f = deck('Feelings', 25), h = deck('HSK 1', 25), cards = f.concat(h);
+  for(const list of [f, h]) for(let i = 0; i < 3; i++) Object.assign(list[i], { interval: 3, reps: 1, gotIt: true, reviewLog: [{ rating: 'good', ts: at(1) }], due: at(4, 4) });
+  let saved = { day: 0, deck: 'Feelings', words: [], extra: [], reviews: 0 }; const now = at(5);
+  const plan = () => { const p = T.todayPlan(cards, 10, saved, now); saved = p.save; return p; }, see = (d) => T.pickForDeck(cards, plan(), d, now);
+  assert.equal(see('Feelings').cards.length, 13); assert.ok(see('Feelings').cards.every(c => c.deck === 'Feelings'));
+  assert.deepEqual(see('HSK 1').cards.map(c => c.id), h.slice(0, 3).map(c => c.id));
+  assert.equal(see(T.ALL_DECKS).cards.length, 16);
+  assert.equal(T.newWordsLeft(cards, plan()), 10);
+  const todays = see('Feelings').cards.filter(T.isNew);
+  todays.slice(0, 9).forEach(c => T.review(c, 'good', now)); T.review(todays[9], 'again', now);
+  assert.equal(T.newWordsLeft(cards, plan()), 1);   // "Again" isn't finished yet
+  T.review(todays[9], 'good', now); assert.equal(T.newWordsLeft(cards, plan()), 0);
+  saved = T.switchLearningDeck(cards, 10, saved, 'HSK 1', 10, now);
+  const p = plan(); assert.equal(p.deck, 'HSK 1'); assert.equal(p.words.length, 10); assert.equal(T.newWordsLeft(cards, p), 10);
+  assert.equal(see('HSK 1').cards.filter(T.isNew).length, 10); assert.ok(!see('Feelings').cards.some(T.isNew));
+  // Tomorrow's ten come from the new learning deck.
+  assert.ok(T.wordsOfToday(cards, T.todayPlan(cards, 10, saved, at(6))).every(w => w.card.deck === 'HSK 1'));
+});
+test('switching when the learning deck ran out still adds ten in total', () => {
+  const cards = [...Array(4)].map(() => card({ deck: 'A' })).concat([...Array(30)].map(() => card({ deck: 'B' }))), now = at(1);
+  let saved = T.todayPlan(cards, 10, null, now).save; cards.slice(0, 4).forEach(c => T.review(c, 'good', now));
+  saved = T.switchLearningDeck(cards, 10, saved, 'B', 10, now);
+  assert.equal(T.pickForDeck(cards, T.todayPlan(cards, 10, saved, now), 'B', now).cards.length, 10);
+});
