@@ -984,6 +984,33 @@ const GREETINGS = words([
   ["男朋友", "nán péng you", "boyfriend", "male + friend"],
   ["女朋友", "nǚ péng you", "girlfriend", "female + friend"],
 ]);
+// Phrases to use as they are. The second half is for ordering at a restaurant.
+const SURVIVAL = words([
+  ["我听不懂", "wǒ tīng bu dǒng", "I don't understand (what you're saying)", "I + listen + not + understand"],
+  ["请再说一遍", "qǐng zài shuō yí biàn", "please say it again", "please + again + say + one time"],
+  ["请说慢一点", "qǐng shuō màn yì diǎn", "please speak slower", "please + speak + slow + a bit"],
+  ["我的中文不好", "wǒ de zhōng wén bù hǎo", "my Chinese isn't good", "my + Chinese + not good"],
+  ["你会说英语吗", "nǐ huì shuō yīng yǔ ma", "do you speak English?", "you + can + speak + English + (question)"],
+  ["洗手间在哪里", "xǐ shǒu jiān zài nǎ lǐ", "where is the bathroom?", "bathroom + at + where"],
+  ["多少钱", "duō shao qián", "how much is it?", "how much + money"],
+  ["可以刷卡吗", "kě yǐ shuā kǎ ma", "can I pay by card?", "can + swipe card + (question)"],
+  ["我想去这里", "wǒ xiǎng qù zhè lǐ", "I want to go here (showing a map)", "I + want + go + here"],
+  ["我迷路了", "wǒ mí lù le", "I'm lost", "I + lose the way + (now)"],
+  ["不用了", "bú yòng le", "no thanks, I don't need it", "not + need + (now)"],
+  ["我不舒服", "wǒ bù shū fu", "I don't feel well", "I + not + comfortable"],
+  ["请帮帮我", "qǐng bāng bang wǒ", "please help me", "please + help + me"],
+  ["救命", "jiù mìng", "help! (only in an emergency)", "save + life"],
+  ["服务员", "fú wù yuán", "waiter / waitress (say it to call one over)", "service + person"],
+  ["两个人", "liǎng ge rén", "two people (asking for a table)", "two + (measure word) + person"],
+  ["菜单", "cài dān", "menu", "dish + list"],
+  ["有什么推荐", "yǒu shén me tuī jiàn", "what do you recommend?", "have + what + recommend"],
+  ["我要这个", "wǒ yào zhè ge", "I'd like this one (pointing at the menu)", "I + want + this one"],
+  ["不要辣", "bú yào là", "not spicy, please", "not want + spicy"],
+  ["我不吃肉", "wǒ bù chī ròu", "I don't eat meat", "I + not + eat + meat"],
+  ["我对花生过敏", "wǒ duì huā shēng guò mǐn", "I'm allergic to peanuts", "I + toward + peanut + allergic"],
+  ["买单", "mǎi dān", "the check, please", "buy + bill"],
+  ["打包", "dǎ bāo", "to go / to pack up leftovers", "do + pack"],
+]);
 const FAMILY = words([
   ["家人", "jiā rén", "family member", "home + person"],
   ["爸爸", "bà ba", "dad"],
@@ -1513,6 +1540,7 @@ const uniqueWords = (list) => Array.from(new Map(list.map(w => [w.hanzi, w])).va
 // overlap a lot, so they skip words the user already has in any deck.
 export const STARTER_DECKS = [
   { deck:'Greetings and basics', glyph:'你', about:'Hello, thank you, sorry, and other words you need first', topic:true, words:GREETINGS },
+  { deck:'Survival phrases', glyph:'救', about:'Asking for help, getting by, and ordering at a restaurant', topic:true, words:SURVIVAL },
   { deck:'Family', glyph:'家', about:'Parents, siblings, grandparents, aunts and uncles', topic:true, words:FAMILY },
   { deck:'Food', glyph:'吃', about:'Rice, noodles, hot pot, and telling people you are full', topic:true, words:FOOD },
   { deck:'Getting around', glyph:'车', about:'Subways, taxis, trains and directions', topic:true, words:TRAVEL },
