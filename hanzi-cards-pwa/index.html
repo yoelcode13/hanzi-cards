@@ -20,8 +20,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Nunito has no ǐ ǒ ǖ ǘ ǚ ǜ; these small files add them (tools/make-pinyin-font.py). */
+  @font-face{font-family:'Nunito Pinyin';font-weight:500;font-display:swap;src:url(./fonts/nunito-pinyin-500.woff2) format('woff2');}
+  @font-face{font-family:'Nunito Pinyin';font-weight:600;font-display:swap;src:url(./fonts/nunito-pinyin-600.woff2) format('woff2');}
+  @font-face{font-family:'Nunito Pinyin';font-weight:700;font-display:swap;src:url(./fonts/nunito-pinyin-700.woff2) format('woff2');}
+  @font-face{font-family:'Nunito Pinyin';font-weight:800;font-display:swap;src:url(./fonts/nunito-pinyin-800.woff2) format('woff2');}
   *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;font-family:Nunito,system-ui,sans-serif;}
+  html,body{margin:0;padding:0;font-family:Nunito,'Nunito Pinyin',system-ui,sans-serif;}
   @keyframes stampIt{
     0%{ opacity:0; transform: translate(-50%,-50%) scale(2.8) rotate(-14deg); }
     35%{ opacity:0.95; transform: translate(-50%,-50%) scale(1) rotate(-14deg); }
@@ -52,7 +57,7 @@
   @media (hover:hover) and (pointer:fine){ .keys{ display:block; } }
 </style>
 </helmet>
-<div style="min-height:100vh; overflow-x:hidden; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:Nunito,system-ui,sans-serif; -webkit-font-smoothing:antialiased; transition:background 0.25s ease, color 0.25s ease;">
+<div style="min-height:100vh; overflow-x:hidden; background:{{ theme.bg }}; color:{{ theme.ink }}; font-family:Nunito,'Nunito Pinyin',system-ui,sans-serif; -webkit-font-smoothing:antialiased; transition:background 0.25s ease, color 0.25s ease;">
 <div class="page">
 
   <header style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; margin-bottom:10px;">
