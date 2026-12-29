@@ -236,20 +236,21 @@ export function pickForDeck(cards, plan, deck, now = Date.now()){
   return { ...picked, held: pickCards(source, plan, now).held };
 }
 
-// How many of today's new words from the learning deck aren't done yet.
-export function newWordsLeft(cards, plan){
-  const today = new Set(plan.words.concat(plan.extra)), left = new Set();
-  for(const c of cards){
-    const key = wordKey(c);
-    if(today.has(key) && !c.suspended && (plan.deck === ALL_DECKS || deckOf(c) === plan.deck) && !(plan.startedToday.has(key) && c.interval > 0)) left.add(key);
-  }
-  return left.size;
+// How many of today's new words haven't been started. These move along when the learning deck changes.
+export function newWordsLeft(plan){
+  return new Set(plan.words.concat(plan.extra).filter(k => !plan.startedToday.has(k))).size;
 }
 
-// Makes another deck the learning deck. Words already started today stay on the list.
-// With more > 0, that many new words from it are ready to learn now.
+// A deck can only be the learning deck if it has words that haven't been started.
+export function hasNewWords(cards, deck){
+  return cards.some(c => (deck === ALL_DECKS || deckOf(c) === deck) && !c.suspended && isNew(c));
+}
+
+// Makes another deck the learning deck. Words already started today still count, and the ones left
+// for today now come from this deck. With more > 0, at least that many are ready to learn.
 export function switchLearningDeck(cards, newPerDay, saved, deck, more = 0, now = Date.now()){
   const before = todayPlan(cards, newPerDay, saved, now), started = (k) => before.startedToday.has(k);
+  if(newPerDay !== Infinity) more = Math.max(more, newWordsLeft(before));
   const save = { ...before.save, deck, words: before.words.filter(started), extra: before.extra.filter(started) };
   const plan = todayPlan(cards, newPerDay, save, now);
   const add = Math.max(0, more - plan.words.filter(k => !started(k)).length);
