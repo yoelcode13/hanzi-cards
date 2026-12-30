@@ -7,3 +7,78 @@ s-ba5, s-de5, s-ma5, s-ne5 and s-zhe5 are the word recordings of 吧, 的, 吗, 
 The tone recogniser (../tone-model.js) also learned from recordings that are not included here:
 mp3-chinese-pinyin-sound by davinfifield (public domain), and Taiwan open data set 5961, https://data.gov.tw/dataset/5961
 (Open Government Data License, version 1.0), via https://github.com/carr-engineering/shenzhen-mandarin-audio.
+
+More native recordings, added on 31 December 2026. All of these were converted to mono MP3 at an even volume; the speech itself is unchanged.
+
+Congcong, "Base audio libre de mots mandarins, Congcong, vocabulaire", (c) 2010 Association Shtooka.
+CC BY 3.0 US, https://creativecommons.org/licenses/by/3.0/us/  Source: https://fsi-languages.yojik.eu/audiocollections/detailled/cmn-balm-congcong/
+  w-7236-6bcd.mp3  父母
+  w-6253-7535-8bdd.mp3  打电话
+  w-4f60-597d.mp3  你好
+  w-725b-8089.mp3  牛肉
+  w-706b-8f66-7ad9.mp3  火车站
+  w-665a-5b89.mp3  晚安
+  w-51fa-79df-8f66.mp3  出租车
+  w-4e0d-5ba2-6c14.mp3  不客气
+  w-732a-8089.mp3  猪肉
+  w-5916-516c.mp3  外公
+  w-51b0-7bb1.mp3  冰箱
+  w-65e9-4e0a.mp3  早上
+
+Wei Gao, "Base Audio Libre De Mots Chinois", (c) 2006 Wei Gao, Vion Nicolas (Shtooka Project).
+CC BY 2.0 FR, https://creativecommons.org/licenses/by/2.0/fr/  Source: https://fsi-languages.yojik.eu/audiocollections/detailled/cmn-balm-hsk1/
+  s-le5.mp3  了
+  w-7269-7406.mp3  物理
+  w-52b3-52a8.mp3  劳动
+  w-51fa-79df-6c7d-8f66.mp3  出租汽车
+  w-7559-5ff5.mp3  留念
+  w-6708-7403.mp3  月球
+  w-7956-56fd.mp3  祖国
+  w-78c1-5e26.mp3  磁带
+  w-6587-827a.mp3  文艺
+  w-540c-5fd7.mp3  同志
+  w-5e72-90e8.mp3  干部
+  w-8f85-5bfc.mp3  辅导
+  w-5bb4-4f1a.mp3  宴会
+  w-58f0-8c03.mp3  声调
+  w-6a58-5b50.mp3  橘子
+  w-7535-8f66.mp3  电车
+  w-65e5-8bed.mp3  日语
+  w-8fd9-4e2a.mp3  这个
+  w-90a3-4e2a.mp3  那个
+  w-5316-5b66.mp3  化学
+  w-94a2-7b14.mp3  钢笔
+  w-4f1a-8bdd.mp3  会话
+  w-6cd5-8bed.mp3  法语
+  w-5b9e-8df5.mp3  实践
+  w-8d35-59d3.mp3  贵姓
+  w-5361-8f66.mp3  卡车
+  w-95ee-597d.mp3  问好
+  w-949f-5934.mp3  钟头
+
+AISHELL-3, Beijing Shell Shell Technology Co., Ltd. (speakers SSB0287, SSB0603 and SSB0700).
+Apache License 2.0, see APACHE-2.0.txt  Source: https://www.openslr.org/93/ via https://github.com/fbngrm/mandarin-sentence-audio
+  w-5934-75bc.mp3  头疼
+  w-4e0d-60f3.mp3  不想
+  w-5531-6b4c.mp3  唱歌
+
+Lingua Libre on Wikimedia Commons, recorded by Luilui6666.
+CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+  w-722c-5c71.mp3  爬山  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E7%88%AC%E5%B1%B1.wav
+  w-7ea2-8272.mp3  红色  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E7%BA%A2%E8%89%B2.wav
+  w-4e0a-7f51.mp3  上网  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E4%B8%8A%E7%BD%91.wav
+  w-5bb6-4eba.mp3  家人  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E5%AE%B6%E4%BA%BA.wav
+  w-8e22-8db3-7403.mp3  踢足球  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E8%B8%A2%E8%B6%B3%E7%90%83.wav
+  w-6253-6298.mp3  打折  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E6%89%93%E6%8A%98.wav
+  w-591a-5c11-94b1.mp3  多少钱  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Luilui6666-%E5%A4%9A%E5%B0%91%E9%92%B1%3F.wav
+
+Lingua Libre on Wikimedia Commons, recorded by CanonNi and Cookai1205.
+CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/
+  w-8ff7-8def.mp3  迷路  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E8%BF%B7%E8%B7%AF.wav
+  w-8bf4-8bdd.mp3  说话  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E8%AF%B4%E8%AF%9D.wav
+  w-5317-4eac.mp3  北京  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E5%8C%97%E4%BA%AC.wav
+  w-5835-8f66.mp3  堵车  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E5%A0%B5%E8%BD%A6.wav
+  w-4e2d-56fd.mp3  中国  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E4%B8%AD%E5%9B%BD.wav
+  w-7b2c-4e00.mp3  第一  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E7%AC%AC%E4%B8%80.wav
+  w-7f8a-8089.mp3  羊肉  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-CanonNi-%E7%BE%8A%E8%82%89.wav
+  w-624b-673a.mp3  手机  https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Cookai1205-%E6%89%8B%E6%A9%9F.wav

@@ -214,9 +214,8 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
       : native ? "This recording's pitch isn't clear enough for a graph. " : 'No native speaker has recorded this one yet, so there is no graph. ')
       + (graded ? `✓ means your tone was right${graphed ? ', even if the lines differ' : ''}. It doesn't check the other sounds. ` : '') + 'Your recording is never saved or sent.';
     if(native){
-      const a = el('a', 'color:inherit;', 'Audio-CMN'); a.href = 'https://github.com/hugolpz/audio-cmn'; a.target = '_blank'; a.rel = 'noopener';
-      const l = el('a', 'color:inherit;', 'CC BY-SA 4.0'); l.href = 'https://creativecommons.org/licenses/by-sa/4.0/'; l.target = '_blank'; l.rel = 'noopener';
-      foot.append(' Native audio: ', a, ' by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (', l, ').');
+      const a = el('a', 'color:inherit;', 'speakers and licenses'); a.href = './audio/LICENSE.txt'; a.target = '_blank'; a.rel = 'noopener';
+      foot.append(' Native audio: ', a, '.');
     }
   }
   const say = msg => { detail.textContent = msg; };
