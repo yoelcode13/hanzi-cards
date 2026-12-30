@@ -1146,11 +1146,11 @@ const FEELINGS = words([
   ["尴尬", "gān gà", "awkward / embarrassed"],
   ["感动", "gǎn dòng", "touched / moved"],
   ["孤单", "gū dān", "lonely"],
-  ["放松", "fàng sōng", "relaxed / to relax"],
+  ["放松", "fàng sōng", "relaxed"],
   ["骄傲", "jiāo ào", "proud"],
   ["失望", "shī wàng", "disappointed", "lose + hope"],
-  ["后悔", "hòu huǐ", "to regret"],
-  ["想你", "xiǎng nǐ", "miss you"],
+  ["后悔", "hòu huǐ", "regret"],
+  ["希望", "xī wàng", "hope", "hope + look toward"],
   ["爱", "ài", "love"],
 ]);
 
@@ -1517,7 +1517,7 @@ export const STARTER_DECKS = [
   { deck:'Food', glyph:'吃', about:'Rice, noodles, hot pot, and telling people you are full', topic:true, words:FOOD },
   { deck:'Getting around', glyph:'车', about:'Subways, taxis, trains and directions', topic:true, words:TRAVEL },
   { deck:'Shopping', glyph:'买', about:'Prices, paying and asking for a better deal', topic:true, words:SHOPPING },
-  { deck:'Feelings', glyph:'心', about:'Happy, nervous, bored, and missing someone', topic:true, words:FEELINGS },
+  { deck:'Feelings', glyph:'心', about:'Happy, nervous, bored and hopeful', topic:true, words:FEELINGS },
   { deck:'Body and health', glyph:'体', about:'Body parts, being sick and seeing a doctor', topic:true, words:BODY },
   { deck:'Weather', glyph:'雨', about:'Sun, rain, snow and the four seasons', topic:true, words:WEATHER },
   { deck:'School and college', glyph:'学', about:'Classes, exams, dorm life and your major', topic:true, words:SCHOOL },
@@ -1534,6 +1534,23 @@ export const STARTER_DECKS = [
 ];
 
 // The words in a starter deck that the user doesn't have yet.
+// December 2026: the Feelings deck names feelings, not actions. Brings a saved copy of the deck up to date.
+// Leaves alone any card whose meaning was edited. Returns the new list, or null if nothing changed.
+export function updateFeelings(cards){
+  const mine = (c) => c.deck === 'Feelings', gloss = { '后悔': ['to regret', 'regret'], '放松': ['relaxed / to relax', 'relaxed'] };
+  const old = (c) => mine(c) && c.hanzi === '想你' && c.meaning === 'miss you', hope = FEELINGS.find(w => w.hanzi === '希望');
+  let changed = false, hasHope = cards.some(c => mine(c) && c.hanzi === '希望');
+  for(const c of cards){ const g = mine(c) && gloss[c.hanzi]; if(g && c.meaning === g[0]){ c.meaning = g[1]; changed = true; } }
+  const next = cards.flatMap(c => {
+    if(!old(c)) return [c];
+    changed = true;
+    if(hasHope) return [];
+    hasHope = true;
+    return [newCard(hope.hanzi, hope.pinyin, hope.meaning, 'Feelings', hope.literal)];
+  });
+  return changed ? next : null;
+}
+
 export function missingFromStarter(starter, cards){
   const have = new Set(cards.filter(c => !starter.topic || (c.deck || 'General') === starter.deck).map(c => c.hanzi));
   return starter.words.filter(w => !have.has(w.hanzi));

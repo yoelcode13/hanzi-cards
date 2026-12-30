@@ -491,6 +491,7 @@ class Component extends DCLogic {
     this.migrateHsk21Deck();
     this.backfillLiterals();
     this.migrateLiterals();
+    await this.updateFeelings();
     this.updateOldCards();
     this.includeAllCards();
     try{
@@ -625,6 +626,15 @@ class Component extends DCLogic {
       if(!c.literal && litMap.has(c.hanzi)){ c.literal = litMap.get(c.hanzi); changed = true; }
     });
     if(changed){ this.setState({cards: this.state.cards.slice()}); this.saveCards(); }
+  }
+
+  // Once per browser, so a word added back by hand later stays.
+  async updateFeelings(){
+    const d = this.data, done = await d.Store.get('feelingsUpdated');
+    if(done && done.value) return;
+    const cards = d.updateFeelings(this.state.cards);
+    if(cards){ await new Promise(ok => this.setState({cards}, ok)); await this.saveCards(cards); }   // later steps read the state
+    d.Store.set('feelingsUpdated', '1');
   }
 
   // Cards from before the gaps could grow, and copies of a word that aren't linked yet (timing.js).
