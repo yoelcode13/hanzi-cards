@@ -396,11 +396,12 @@ const plain = s => s.normalize('NFD').replace(/u\u0308/g, 'v').replace(/[\u0300-
 export function syllables(hanzi, pinyin){
   const chars = hanzi.match(/\p{Script=Han}/gu) || [];
   const words = pinyin.toLowerCase().normalize('NFC').split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+  const erhua = chars.includes('儿');                       // without 儿, yángròu is yáng ròu and not yángr òu
   const cut = (w, n) => {                                   // w into exactly n syllables
     if(n === 1) return SYL.test(plain(w)) ? [w] : null;
     const cs = [...w];
     for(let k = Math.min(7, cs.length - 1); k > 0; k--){
-      const head = cs.slice(0, k).join(''); if(!SYL.test(plain(head))) continue;
+      const head = cs.slice(0, k).join(''); if(!SYL.test(plain(head)) || (!erhua && /[^e]r$/.test(plain(head)))) continue;
       const rest = cut(cs.slice(k).join(''), n - 1); if(rest) return [head, ...rest];
     }
     return null;
