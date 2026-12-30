@@ -30,16 +30,6 @@
   @font-face{font-family:'Nunito Pinyin';font-weight:800;font-display:swap;src:url(./fonts/nunito-pinyin-800.woff2) format('woff2');}
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;font-family:Nunito,'Nunito Pinyin',system-ui,sans-serif;}
-  @keyframes stampIt{
-    0%{ opacity:0; transform: translate(-50%,-50%) scale(2.8) rotate(-14deg); }
-    35%{ opacity:0.95; transform: translate(-50%,-50%) scale(1) rotate(-14deg); }
-    75%{ opacity:0.95; transform: translate(-50%,-50%) scale(1) rotate(-14deg); }
-    100%{ opacity:0; transform: translate(-50%,-50%) scale(0.94) rotate(-14deg); }
-  }
-  @keyframes burstOut{
-    0%{ transform: translate(-50%,-50%) translate(0,0) scale(1); opacity:1; }
-    100%{ transform: translate(-50%,-50%) translate(var(--tx), var(--ty)) scale(0.25); opacity:0; }
-  }
   @media (prefers-reduced-motion: reduce){
     .flip-card{ transition:none !important; }
   }
@@ -100,7 +90,7 @@
     <sc-if value="{{ showToday }}" hint-placeholder-val="{{ false }}">
     <div style="margin-bottom:12px;">
       <div role="img" aria-label="{{ dashLabel }}" style="display:flex; gap:5px;">
-        <sc-for list="{{ dashes }}" as="p" hint-placeholder-count="10"><div style="flex:1; height:9px; border-radius:5px; background:{{ p.bg }}; transition:background 0.3s ease;"></div></sc-for>
+        <sc-for list="{{ dashes }}" as="p" hint-placeholder-count="10"><div class="dash" style="flex:1; height:9px; border-radius:5px; background:{{ p.bg }}; transition:background 0.3s ease {{ p.wait }};"></div></sc-for>
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; font-size:14px; font-weight:700;">
         <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:5px; min-height:44px; padding:0; border:none; background:none; color:{{ theme.ink }}; font-size:14px; font-weight:700; cursor:pointer;">{{ todayCount }}<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate({{ todayTurn }}deg);"><path d="M2 4 L6 8 L10 4"></path></svg></button>
@@ -200,15 +190,6 @@
       </div>
     </sc-if>
 
-    <sc-for list="{{ particles }}" as="p" hint-placeholder-count="0">
-      <div style="--tx:{{ p.tx }}px; --ty:{{ p.ty }}px; position:absolute; top:50%; left:50%; width:9px; height:9px; border-radius:50%; background:{{ p.color }}; pointer-events:none; animation:burstOut 850ms ease-out forwards; animation-delay:{{ p.delay }}ms;"></div>
-    </sc-for>
-    <sc-if value="{{ sealShow }}" hint-placeholder-val="{{ false }}">
-      <svg viewBox="0 0 120 120" style="position:fixed; top:50%; left:50%; width:140px; height:140px; transform:translate(-50%,-50%) scale(1) rotate(-14deg); pointer-events:none; z-index:50; animation:stampIt 0.6s cubic-bezier(.2,1.4,.4,1) forwards;">
-        <circle cx="60" cy="60" r="54" fill="none" stroke="{{ theme.seal }}" stroke-width="6"></circle>
-        <text x="60" y="72" text-anchor="middle" font-family="'Noto Serif SC','PingFang SC','Microsoft YaHei',serif" font-size="46" font-weight="900" fill="{{ theme.seal }}">記</text>
-      </svg>
-    </sc-if>
   </section>
   </sc-if>
 
@@ -472,13 +453,12 @@ class Component extends DCLogic {
       starterMsg:'', starterOpen:null,
       newPerDay:10, todayOpen:false, deckMenuOpen:false,
       formMsg:'', formMsgColor:'',
-      particles:[], sealShow:false, tick:0
+      tick:0
     };
     this.speakSlowNext = new Map();
     this.data = null;
     this.lookup = null;      // english-lookup.js, once its dictionary is ready
     this._autoFilled = {};   // what we last filled in, so the user's own typing is never overwritten
-    this._pid = 0;
     this.studyPick = null;   // which deck Study shows, if they picked one today
     this.star = null;        // the deck they marked: Study opens there each day
     this.today = null;       // today's word list and the deck it comes from (see todayPlan in timing.js)
@@ -493,6 +473,7 @@ class Component extends DCLogic {
     }
     sessionStorage.removeItem('retriedLoad');
     this.data = mod;
+    import('./celebrate.js').then(m => { this.fx = m; }).catch(() => {});
     // Which words have a native recording. Loaded early, because iPhones only play a sound that starts right at the tap.
     import('./native.js').then(async m => { this.native = { findNative: m.findNative, index: await m.loadIndex() }; }).catch(() => {});
     try{
@@ -870,31 +851,24 @@ class Component extends DCLogic {
     this.data.review(card, rating, this.now());
     this.data.shareProgress(card, this.state.cards);
     this.saveCards();
-    if(rating === 'good' || rating === 'easy') this.celebrate();
+    const good = rating === 'good' || rating === 'easy', before = this.progress, study = document.querySelector('.study');
+    const fly = good && this.fx ? this.fx.liftCard(study, rating) : null;
     this.setState({suppressFlipAnim:true, isFlipped:false, cards: this.state.cards.slice()}, () => {
       this.buildQueue();
       requestAnimationFrame(() => requestAnimationFrame(() => this.setState({suppressFlipAnim:false})));
+      if(!fly) return;
+      const now = this.progress, one = now.done > before.done, at = (now.done - 1) % 10, seg = one && !now.moved ? study.querySelectorAll('.dash')[at] : null;
+      fly(seg);
+      if(one && now.done === now.total) setTimeout(() => { if(this.state.view === 'review' && !document.querySelector('dialog[open]')) this.celebrateDay(seg); }, 620);
     });
   };
 
-  celebrate(){
-    const colors = [this.data ? null : null];
-    const theme = this.getTheme();
-    const palette = [theme.seal, theme.jade, theme.gold];
-    const particles = [];
-    for(let i=0;i<16;i++){
-      const angle = (Math.PI * 2 * i) / 16 + Math.random()*0.3;
-      const dist = 70 + Math.random()*50;
-      particles.push({
-        id: this._pid++,
-        tx: Math.round(Math.cos(angle)*dist),
-        ty: Math.round(Math.sin(angle)*dist),
-        color: palette[i % palette.length],
-        delay: Math.round(Math.random()*80)
-      });
-    }
-    this.setState({particles, sealShow:true});
-    setTimeout(() => this.setState({particles:[], sealShow:false}), 900);
+  // Finishing the day's new words: they come up as cards.
+  celebrateDay(from){
+    const { total, words, more, reviews } = this.progress;
+    this.fx.finishedNewWords({ total, words, more, from, reviews, onReviews: this.onReviewsFirst,
+      note: reviews ? `${reviews === 1 ? '1 review is' : `${reviews} reviews are`} left for today.` : 'You\'re done for today. They\'ll be back when it\'s time to review them.',
+      onMore: () => this.learnMore() });
   }
 
   setView = (view) => {
@@ -1378,7 +1352,7 @@ class Component extends DCLogic {
       return { loaded:false, theme, emptyTitle:'', emptyText:'', showWelcome:false, showSideLogo:false, onWelcomeRestore:()=>{}, onAddFirstCard:()=>{}, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
         navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', deckConfirmOpen:false, deckUndoText:'',
-        particles:[], sealShow:false, darkMode:false, toggleTitle:'', dayNight: this.dayNight(),
+        darkMode:false, toggleTitle:'', dayNight: this.dayNight(),
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         barText:'', barUndo:false, onBarUndo:()=>{}, deckChips:[], deckNames:[], wordCount:'', hasRows:false, browseMore:'', onBrowseMore:()=>{}, practicePic:'', practiceStar:false, learnPrevFade:1, learnNextFade:1,
         newCard:null, detailsOpen:false, onToggleDetails:()=>{}, detailsLabel:'', addHint:'', addNewDeck:false, addDeckValue:'', addDeckName:'', addDeckPic:'', onAddDeckPick:()=>{}, addDeckOptions:[],
@@ -1463,7 +1437,7 @@ class Component extends DCLogic {
     // Shown ten at a time.
     const newTotal = plan.goal === Infinity ? todayList.length : plan.goal, newDone = todayList.filter(w => w.state === 'done').length;
     const row = Math.max(0, Math.min(Math.floor(newDone / 10), Math.ceil(newTotal / 10) - 1)) * 10;
-    const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track }));
+    const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track, wait: row + i === newDone - 1 ? '0.4s' : '0s' }));
     const reviewsNow = d.pickCards(this.state.cards, plan, t).cards.filter(isReviewCard).length;   // every deck, like the button
     const reviewsFirst = reviewsNow > 0 && this.reviewsFirst(plan);
     const showNewCards = newDone < newTotal;   // once they're all done it becomes Learn 10 more
@@ -1471,6 +1445,9 @@ class Component extends DCLogic {
     // Offered while the deck on screen still has words that aren't on today's list.
     const more = pool.some(c => d.isNew(c) && !c.suspended && !plan.words.includes(d.wordKey(c))) ? Math.max(0, Math.min(10, plan.unseen - plan.left)) : 0;
     const noLimit = this.state.newPerDay === Infinity;
+    // For the animations: how far the day's new words are.
+    this.progress = { done: newDone, total: newTotal, more, reviews: reviewsNow, moved: row !== Math.max(0, Math.ceil(newDone / 10) - 1) * 10,
+      words: todayList.filter(w => w.state === 'done').slice(-10).map(w => w.card.hanzi) };
     const isNewToday = card && (d.isNew(card) || plan.startedToday.has(d.wordKey(card)));
     const todayLook = {
       done: { mark:'✓', bg: theme.jadeLight, border: theme.jade, color: theme.jade, line:'solid', title:'Learned today' },
@@ -1676,7 +1653,6 @@ class Component extends DCLogic {
       onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card); },
       showRateTip: this.state.cards.reduce((n, c) => n + (c.reviewLog ? c.reviewLog.length : 0), 0) < 30,   // only while the buttons are new to someone
       rateOptions,
-      particles: this.state.particles, sealShow: this.state.sealShow,
 
       practiceTitle: this.state.practiceTitle || (hasCards ? studyName : ''), practicePic: this.state.practiceTitle || !hasCards ? '' : this.deckPic(studyDeck), practiceStar: !this.state.practiceTitle && hasCards && studyDeck === main,
       learnPrevFade: this.state.learnIndex === 0 ? 0.45 : 1, learnNextFade: this.state.learnIndex >= this.state.learnList.length - 1 ? 0.45 : 1, learnFlipTransition: 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
