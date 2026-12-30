@@ -235,19 +235,21 @@ export function pickCards(pool, plan, now = Date.now()){
 // Study shows one deck at a time (or all of them). New words only ever come from the learning deck.
 // They come first whenever one is ready. A word marked Again or Hard waits its few minutes while other
 // cards fill the gap, then goes to the front. If nothing else is left, it comes back early.
-export function pickForDeck(cards, plan, deck, now = Date.now()){
+// With reviewsFirst (the reviews button), reviews come before words not started yet.
+export function pickForDeck(cards, plan, deck, now = Date.now(), reviewsFirst = false){
   const inDeck = deck === ALL_DECKS ? cards : cards.filter(c => deckOf(c) === deck);
   const home = deck === ALL_DECKS || plan.deck === ALL_DECKS || deck === plan.deck;
   const picked = pickCards(home ? inDeck : inDeck.filter(c => !isNew(c)), plan, now);
   const source = deck === ALL_DECKS && plan.deck !== ALL_DECKS ? cards.filter(c => deckOf(c) === plan.deck) : inDeck;
   const begun = (c) => plan.startedToday.has(wordKey(c)), old = picked.cards.filter(c => !isNew(c));
+  const fresh = picked.cards.filter(isNew), reviews = old.filter(c => !begun(c));
   const used = new Set(), waiting = [];
   for(const c of inDeck){
     if(c.suspended || isNew(c) || c.interval > 0 || c.due <= now || used.has(wordKey(c))) continue;
     used.add(wordKey(c)); waiting.push(c);
   }
   return { ...picked, held: pickCards(source, plan, now).held,
-    cards: old.filter(begun).concat(picked.cards.filter(isNew), old.filter(c => !begun(c)), waiting.sort((a, b) => a.due - b.due)) };
+    cards: old.filter(begun).concat(reviewsFirst ? reviews : fresh, reviewsFirst ? fresh : reviews, waiting.sort((a, b) => a.due - b.due)) };
 }
 
 // A deck can only be the learning deck if it has words that haven't been started.

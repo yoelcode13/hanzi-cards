@@ -177,3 +177,16 @@ test("today's new words can be split between decks", () => {
   go('Food'); assert.equal(plan().goal, 20); learn(4); assert.equal(plan().left, 0);
   assert.ok(!T.hasNewWords(cards, 'Tiny') && T.hasNewWords(cards, 'Food') && T.hasNewWords(cards, T.ALL_DECKS));
 });
+
+test('the reviews button puts reviews before new words, and a missed word still comes back', () => {
+  const now = at(5), fresh = [...Array(12)].map(() => card({ deck: 'Feelings' }));
+  const old = [...Array(4)].map((_, i) => card({ deck: i % 2 ? 'HSK 1' : 'Food', interval: 3, reps: 2, due: at(4, 8), reviewLog: [{ ts: at(1), rating: 'good' }] }));
+  const cards = fresh.concat(old);
+  let saved = { day: 0, deck: 'Feelings', words: [], reviews: 0 };
+  const see = (first, t = now) => { const p = T.todayPlan(cards, 10, saved, t); saved = p.save; return T.pickForDeck(cards, p, T.ALL_DECKS, t, first).cards; };
+  assert.ok(see(false).slice(0, 10).every(T.isNew));
+  assert.ok(see(true).slice(0, 4).every(c => !T.isNew(c))); assert.ok(see(true).slice(4).every(T.isNew));
+  assert.deepEqual(see(true).map(c => c.id).sort(), see(false).map(c => c.id).sort());   // same cards, other order
+  const missed = see(false)[0]; T.review(missed, 'again', now);
+  assert.notEqual(see(true)[0], missed); assert.equal(see(true, now + 3 * 60000)[0], missed);
+});
