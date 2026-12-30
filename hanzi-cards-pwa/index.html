@@ -780,29 +780,32 @@ class Component extends DCLogic {
     return this.data.literalBreakdown(card.hanzi);
   }
 
-  speak(text){
+  // Each tap switches between normal and slow. With onEnd (from Say it) it is always normal speed.
+  speak(text, onEnd){
     try{
-      const isSlow = !!this.speakSlowNext.get(text);
+      const isSlow = !onEnd && !!this.speakSlowNext.get(text);
       const fallback = () => {
         if('speechSynthesis' in window){
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'zh-CN';
           utter.rate = isSlow ? 0.55 : 1.0;
+          if(onEnd) utter.onend = onEnd;
           window.speechSynthesis.speak(utter);
         }
       };
       if(!this._audioEl){ this._audioEl = new Audio(); }
       let started = false;
       this._audioEl.onerror = fallback;
+      this._audioEl.onended = onEnd || null;
       this._audioEl.onplaying = () => { started = true; };
       const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=zh-CN&client=tw-ob&ttsspeed=${isSlow?0.4:1}`;
       this._audioEl.src = url;
       this._audioEl.play().catch(fallback);
       // Opaque cross-origin responses can report "loaded" even when blocked (e.g. 403) with no error event —
       // if playback hasn't actually started shortly after, treat it as failed and use the built-in voice instead.
-      setTimeout(() => { if(!started) fallback(); }, 900);
-      this.speakSlowNext.set(text, !isSlow);
+      setTimeout(() => { if(!started && this._audioEl.src === url) fallback(); }, 900);
+      if(!onEnd) this.speakSlowNext.set(text, !isSlow);
       this.forceUpdate();
     }catch(err){}
   }
@@ -811,10 +814,17 @@ class Component extends DCLogic {
   async sayIt(card){
     if(this._sayOpening) return;
     this._sayOpening = true;
-    if(this._audioEl) this._audioEl.pause();
+    // iPhones only let a sound start by itself later if its player was first used during a tap, so play a moment of silence now.
+    const SILENCE = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+    if(!this._audioEl) this._audioEl = new Audio();
+    this._audioEl.onerror = this._audioEl.onended = this._audioEl.onplaying = null;
+    const player = new Audio();
+    for(const a of [this._audioEl, player]){ a.pause(); a.src = SILENCE; a.play().catch(() => {}); }
     try{
       const mod = await import('./pronounce.js');
-      mod.openPronounce({ hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning, theme: this.getTheme(), speak: (text) => this.speak(text) });
+      mod.openPronounce({ hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning, theme: this.getTheme(), player,
+        speak: (text, onEnd = () => {}) => this.speak(text, onEnd),
+        stopVoice: () => { this._audioEl.pause(); this._audioEl.removeAttribute('src'); if('speechSynthesis' in window) speechSynthesis.cancel(); } });
     }catch(err){
       window.alert("Couldn't open the recording screen. Check your connection and try again.");
     }finally{ this._sayOpening = false; }
