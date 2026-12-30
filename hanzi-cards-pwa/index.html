@@ -44,8 +44,7 @@
     .flip-card{ transition:none !important; }
   }
   .filebtn:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
-  .yinyang input:focus-visible + svg{ outline:2px solid currentColor; outline-offset:3px; }
-  @media (prefers-reduced-motion: reduce){ .yinyang svg{ transition:none !important; } }
+  .daynight input:focus-visible + svg{ outline:2px solid currentColor; outline-offset:3px; }
   .deck-pick:focus-within{ outline:2px solid currentColor; outline-offset:2px; }
   button{ font-family:inherit; }
   .page{ min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; max-width:640px; margin:0 auto; position:relative;
@@ -77,14 +76,11 @@
     <sc-if value="{{ pageTitle }}" hint-placeholder-val="{{ false }}"><div style="display:flex; align-items:center; gap:2px; min-width:0;"><sc-if value="{{ canGoBack }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Back" onClick="{{ onGoBack }}" style="width:44px; height:44px; margin-left:-12px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.ink }}; cursor:pointer;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M15 5 L8 12 L15 19"></path></svg></button></sc-if><h1 style="margin:0; font-size:26px; line-height:1.2; font-weight:800;">{{ pageTitle }}</h1></div></sc-if>
     <div style="display:flex; align-items:center; gap:2px; margin-left:auto;">
     <sc-if value="{{ progMain }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Settings" onClick="{{ onOpenSettings }}" style="width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; background:none; color:{{ theme.ink }}; cursor:pointer;"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M4 7 H13 M19 7 H20 M4 17 H5 M11 17 H20 M16 4.5 A2.5 2.5 0 1 1 15.99 4.5 Z M8 14.5 A2.5 2.5 0 1 1 7.99 14.5 Z"></path></svg></button></sc-if>
-      <label class="yinyang" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
+      <label class="daynight" style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex-shrink:0; cursor:pointer; position:relative;" title="{{ toggleTitle }}">
         <input type="checkbox" aria-label="Night mode" checked="{{ darkMode }}" onChange="{{ onToggleDarkMode }}" style="font-family:inherit; position:absolute; opacity:0; width:1px; height:1px;">
-        <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%; transform:rotate({{ yinYangTurn }}deg); transition:transform 0.5s ease;">
-          <circle cx="20" cy="20" r="18.5" fill="#FFFFFF"></circle>
-          <path d="M20 1.5 A18.5 18.5 0 0 1 20 38.5 A9.25 9.25 0 0 1 20 20 A9.25 9.25 0 0 0 20 1.5 Z" fill="#1A1A1A"></path>
-          <circle cx="20" cy="10.75" r="2.9" fill="#1A1A1A"></circle>
-          <circle cx="20" cy="29.25" r="2.9" fill="#FFFFFF"></circle>
-          <circle cx="20" cy="20" r="18.5" fill="none" stroke="{{ yinYangRim }}" stroke-width="1.6"></circle>
+        <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true" style="display:block; border-radius:50%;">
+          <sc-if value="{{ dayMode }}" hint-placeholder-val="{{ true }}"><g><circle cx="20" cy="20" r="8" fill="{{ theme.seal }}"></circle><path d="M32.60 20.00 L36.30 20.00 M28.91 28.91 L31.53 31.53 M20.00 32.60 L20.00 36.30 M11.09 28.91 L8.47 31.53 M7.40 20.00 L3.70 20.00 M11.09 11.09 L8.47 8.47 M20.00 7.40 L20.00 3.70 M28.91 11.09 L31.53 8.47" fill="none" stroke="{{ theme.seal }}" stroke-width="3.4" stroke-linecap="round"></path></g></sc-if>
+          <sc-if value="{{ darkMode }}" hint-placeholder-val="{{ false }}"><path d="M33 24.5 A14.5 14.5 0 1 1 16 6.5 A11.5 11.5 0 0 0 33 24.5 Z" fill="#FFD071"></path></sc-if>
         </svg>
       </label>
     </div>
@@ -1375,7 +1371,7 @@ class Component extends DCLogic {
       return { loaded:false, theme, emptyTitle:'', emptyText:'', showWelcome:false, showSideLogo:false, onWelcomeRestore:()=>{}, onAddFirstCard:()=>{}, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
         navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', deckConfirmOpen:false, deckUndoText:'',
-        particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
+        particles:[], sealShow:false, darkMode:false, toggleTitle:'', dayMode: !this.state.darkMode,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         barText:'', barUndo:false, onBarUndo:()=>{}, deckChips:[], deckNames:[], wordCount:'', hasRows:false, browseMore:'', onBrowseMore:()=>{}, practicePic:'', practiceStar:false, learnPrevFade:1, learnNextFade:1,
         newCard:null, detailsOpen:false, onToggleDetails:()=>{}, detailsLabel:'', addHint:'', addNewDeck:false, addDeckValue:'', addDeckName:'', addDeckPic:'', onAddDeckPick:()=>{}, addDeckOptions:[],
@@ -1615,7 +1611,7 @@ class Component extends DCLogic {
       loaded:true, theme,
       darkMode: this.state.darkMode, onToggleDarkMode: this.onToggleDarkMode,
       toggleTitle: this.state.darkMode ? 'Switch to day' : 'Switch to night',
-      yinYangTurn: this.state.darkMode ? 180 : 0, yinYangRim: theme.ink,
+      dayMode: !this.state.darkMode,
       isReview: this.state.view === 'review', isLearn: this.state.view === 'learn',
       isBrowse: this.state.view === 'browse', isAdd: this.state.view === 'add',
       isStats: this.state.view === 'stats', isDecks: this.state.view === 'decks',
