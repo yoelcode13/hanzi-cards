@@ -6,6 +6,7 @@ import { findNative, loadIndex } from './native.js';
 
 const FULL_FEEDBACK_MAX = 6;   // beyond this many syllables, splitting a recording is too unreliable to grade each one
 const GOAL = { 1: 'stay high and level', 2: 'rise, like asking "huh?"', 3: 'go low, then lift a little at the end', 4: 'drop sharply from high to low', 5: 'be short and light' };
+const SHOWS = { 1: 'stays high and level', 2: 'climbs', 3: 'goes low, then lifts a little', 4: 'drops sharply', 5: 'is short and light' };   // the same goals, as seen on the graph
 const DID = { level: 'stayed fairly level', rise: 'rose', fall: 'fell', dip: 'dipped and came back up' };
 const FITS = { 1: ['level'], 2: ['rise', 'dip'], 3: ['dip', 'fall'], 4: ['fall'] };   // only name another tone if it matches the movement described
 const VERDICT = { match: ['✓', 'Right'], close: ['~', 'Not sure'], off: ['✕', 'Different'], none: ['?', 'Not heard'] };
@@ -128,14 +129,19 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
   // ---- Chart ----
   // A column for each syllable: the graph on top, its tone and mark below.
   const H = 150, PAD = 14, hasGraph = () => !!(native && native.pitch);
+  // Your line and column follow the mark: green once the tone is right, a red column when it was a different tone.
+  const verdictOf = i => { const q = graded && result && result.syllables[i]; return !q ? null : q.heard ? q.verdict : 'none'; };
+  const myColor = i => verdictOf(i) === 'match' ? t.jade : t.seal;
+  const RED = `color-mix(in srgb, ${t.seal} 13%, transparent)`;
+  const shade = i => verdictOf(i) === 'off' ? RED : picked === i ? `color-mix(in srgb, ${t.ink} 7%, transparent)` : 'none';
   function draw(live){
     const colW = Math.max(84, Math.floor((chartBox.clientWidth || 320) / n)), W = colW * n, box = el('div', `width:${W}px; margin:0 auto;`);
     place = null;
     if(hasGraph()) box.append(graph(live, colW, W));
     const row = el('div', 'display:flex;');
     syl.forEach((sy, i) => {
-      const q = result && result.syllables[i], v = !graded || !q ? null : q.heard ? q.verdict : 'none';
-      const b = el('button', `flex:0 0 ${colW}px; box-sizing:border-box; min-height:64px; padding:6px 2px; border:none; border-radius:12px; background:${picked === i ? t.jadeLight : 'none'}; color:${t.ink}; font-family:inherit; line-height:1.35; cursor:pointer;`);
+      const v = verdictOf(i);
+      const b = el('button', `flex:0 0 ${colW}px; box-sizing:border-box; min-height:64px; padding:6px 2px; border:none; border-radius:${hasGraph() ? '0 0 12px 12px' : '12px'}; background:${shade(i)}; color:${t.ink}; font-family:inherit; line-height:1.35; cursor:pointer;`);
       b.type = 'button'; b.setAttribute('aria-pressed', picked === i);
       b.setAttribute('aria-label', `${sy.hanzi} ${shown(i)}, ${TONE[tones[i]]}${v ? ', ' + VERDICT[v][1] : ''}. Play this part`);
       b.append(el('div', 'font-size:16px; font-weight:700;', shown(i)), el('div', `font-size:13px; color:${t.inkSoft};`, TONE[tones[i]]));
@@ -154,7 +160,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
     const Y = v => PAD + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - PAD * 2);
     const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Pitch of a native speaker' + (result ? ', with yours on top' : '') });
     s.style.cssText = 'display:block; touch-action:manipulation;';
-    if(picked >= 0) s.append(svg('rect', { x: picked * colW, y: 0, width: colW, height: H, rx: 12, fill: t.jadeLight }));
+    syl.forEach((_, i) => { if(shade(i) === 'none') return; const b = svg('path', { d: `M${i * colW} ${H}V12a12 12 0 0 1 12 -12H${(i + 1) * colW - 12}a12 12 0 0 1 12 12V${H}Z` }); b.style.fill = shade(i); s.append(b); });
     const line = (pts, color, width, opacity) => {
       let d = '', pen = false;
       pts.forEach(([px, v]) => { if(isNaN(v)){ pen = false; return; } d += `${pen ? 'L' : 'M'}${px.toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; });
@@ -163,22 +169,22 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
     const colX = (i, k) => i * colW + colW * (0.07 + 0.86 * k / (POINTS - 1));
     refs.forEach((q, i) => line(q.map((v, k) => [colX(i, k), v]), t.jade, 9, live ? 0.25 : 0.4));
     if(live) line(live.map(([f, v]) => [W * (0.03 + 0.94 * f), v]), t.seal, 3, 1);
-    else mes.forEach((m, i) => line(m.map((v, k) => [colX(i, k), v]), t.seal, 3.5, 1));
+    else mes.forEach((m, i) => line(m.map((v, k) => [colX(i, k), v]), myColor(i), 3.5, 1));
     const spot = svg('circle', { r: 7, stroke: t.card, 'stroke-width': 2, visibility: 'hidden' }); s.append(spot);
     place = q => {   // from a moment in a recording to a point on the graph
       const who = q && (q.mine ? mine : native), cuts = q && (q.mine ? result && result.myCuts : result && result.refCuts || nativeCuts()), rows = q && q.mine ? mes : refs;
-      let y = NaN, x = 0;
+      let y = NaN, x = 0, at = 0;
       if(who && cuts){
         const f = q.frame - who.pitch.from, i = cuts.findIndex((c, k) => k < n && f >= c && f < cuts[k + 1]);
         if(i >= 0 && rows[i] && rows[i].length){
           let a = Math.max(0, Math.round(cuts[i])), b = Math.min(who.pitch.length, Math.round(cuts[i + 1])); const hz = who.pitch.pitch;
           while(a < b - 1 && isNaN(hz[a])) a++; while(b > a + 1 && isNaN(hz[b - 1])) b--;
           const k = (f - a) / Math.max(1, b - 1 - a) * (POINTS - 1);
-          if(k >= 0 && k <= POINTS - 1){ x = colX(i, k); y = rows[i][Math.round(k)]; }
+          if(k >= 0 && k <= POINTS - 1){ x = colX(i, k); y = rows[i][Math.round(k)]; at = i; }
         }
       }
       spot.setAttribute('visibility', isNaN(y) ? 'hidden' : 'visible');
-      if(!isNaN(y)){ spot.setAttribute('cx', x); spot.setAttribute('cy', Y(y)); spot.setAttribute('fill', q.mine ? t.seal : t.jade); }
+      if(!isNaN(y)){ spot.setAttribute('cx', x); spot.setAttribute('cy', Y(y)); spot.setAttribute('fill', q.mine ? myColor(at) : t.jade); }
     };
     s.addEventListener('click', e => { const b = s.getBoundingClientRect(); choose(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - b.left) / b.width * n)))); });
     return s;
@@ -203,10 +209,10 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
     const graphed = hasGraph();
     if(native) legend.append(key(graphed && t.jade, 8, '▶ Native', () => play([model()]), 'Play the native speaker'));
     else legend.append(key('', 0, '▶ Computer voice', () => { stopSound(); audioMode('playback'); speak(hanzi); }, 'Play the computer voice'));
-    if(mine) legend.append(key(graphed && t.seal, 3, '▶ You', () => play([voiceOnly()]), 'Play your recording'), key('', 0, '▶ Both', () => playBoth(), 'Play both, one after the other'));
-    foot.textContent = (graphed ? 'Green is a native speaker. Red is you, moved and stretched to line up. '
+    if(mine) legend.append(key(graphed && (graded && syl.every((_, i) => verdictOf(i) === 'match') ? t.jade : t.seal), 3, '▶ You', () => play([voiceOnly()]), 'Play your recording'), key('', 0, '▶ Both', () => playBoth(), 'Play both, one after the other'));
+    foot.textContent = (graphed ? 'The wide line is a native speaker. The thin line is you, moved and stretched to line up. '
       : native ? "This recording's pitch isn't clear enough for a graph. " : 'No native speaker has recorded this one yet, so there is no graph. ')
-      + (graded ? 'The marks check tones, not consonants or vowels. ' : '') + 'Your recording is never saved or sent.';
+      + (graded ? `✓ means your tone was right${graphed ? ', even if the lines differ' : ''}. It doesn't check the other sounds. ` : '') + 'Your recording is never saved or sent.';
     if(native){
       const a = el('a', 'color:inherit;', 'Audio-CMN'); a.href = 'https://github.com/hugolpz/audio-cmn'; a.target = '_blank'; a.rel = 'noopener';
       const l = el('a', 'color:inherit;', 'CC BY-SA 4.0'); l.href = 'https://creativecommons.org/licenses/by-sa/4.0/'; l.target = '_blank'; l.rel = 'noopener';
@@ -223,6 +229,7 @@ export function openPronounce({ hanzi, pinyin, meaning, theme: t, speak, stopVoi
     if(!q.heard) return `I couldn't hear ${s.pinyin} clearly. Try a little louder.`;
     if(q.verdict === 'match') return out + ' Yours did.';
     if(q.verdict === 'close') return out + " I'm not sure about yours, so listen to both.";
+    if(hasGraph() && q.like && FITS[q.like].includes(q.move)) return `The native voice ${k === 3 && i < n - 1 ? 'stays low' : SHOWS[k]} on ${said(i)}. Yours ${DID[q.move]}.`;
     if(k === 4 && q.move === 'fall') return out + ' Start higher and drop faster.';
     if(k === 2 && q.move === 'rise') return out + ' Keep climbing right to the end.';
     if(k === 3 && q.move === 'fall') return out + ' Fall less, and settle low.';

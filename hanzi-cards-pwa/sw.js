@@ -1,4 +1,4 @@
-const CACHE = 'hanzi-cards-v30';
+const CACHE = 'hanzi-cards-v31';
 const ASSETS = ['./index.html', './flashcards-data.js', './timing.js', './deck-pics.js', './english-lookup.js', './dictionary.txt', './pitch.js', './tone-model.js', './pronounce.js', './native.js', './audio/index.json', './support.js', './manifest.json', './fonts/nunito-pinyin-500.woff2', './fonts/nunito-pinyin-600.woff2', './fonts/nunito-pinyin-700.woff2', './fonts/nunito-pinyin-800.woff2', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
