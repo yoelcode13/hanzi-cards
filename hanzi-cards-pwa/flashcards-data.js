@@ -1,4 +1,4 @@
-// Shared business logic + vocab data for the Hanzi Cards flashcard app.
+// Shared business logic + vocab data for the Zailai flashcard app.
 // Plain ES module — no npm imports, no DOM access at module scope.
 
 export const SEED = [
