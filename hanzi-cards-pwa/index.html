@@ -255,7 +255,8 @@
 
   <sc-if value="{{ isBrowse }}" hint-placeholder-val="{{ false }}">
   <section>
-    <div class="subnav" role="group" aria-label="Show words from" style="margin-bottom:10px;"><sc-for list="{{ deckChips }}" as="d" hint-placeholder-count="0"><button type="button" onClick="{{ d.onPick }}" aria-pressed="{{ d.pressed }}" style="flex:0 0 auto; min-height:46px; padding:0 14px 0 7px; display:flex; align-items:center; gap:8px; border:2px solid {{ d.line }}; border-radius:14px; background:{{ theme.card }}; color:{{ theme.ink }}; font-size:15px; font-weight:800; white-space:nowrap; cursor:pointer;"><span aria-hidden="true" style="flex-shrink:0; display:block; width:32px; height:32px; border-radius:9px; background:{{ d.pic }};"></span>{{ d.name }}</button></sc-for></div>
+    <div class="subnav" role="group" aria-label="Show words from" style="margin-bottom:10px;"><sc-for list="{{ deckChips }}" as="d" hint-placeholder-count="0"><div style="flex:0 0 auto; display:flex; align-items:stretch; border:2px solid {{ d.line }}; border-radius:14px; background:{{ theme.card }};"><button type="button" onClick="{{ d.onPick }}" aria-pressed="{{ d.pressed }}" style="min-height:44px; padding:0 {{ d.padRight }}px 0 7px; display:flex; align-items:center; gap:8px; border:none; border-radius:12px; background:none; color:{{ theme.ink }}; font-size:15px; font-weight:800; white-space:nowrap; cursor:pointer;"><span aria-hidden="true" style="flex-shrink:0; display:block; width:32px; height:32px; border-radius:9px; background:{{ d.pic }};"></span>{{ d.name }}</button><sc-if value="{{ d.canDelete }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ d.onDelete }}" aria-label="{{ d.deleteLabel }}" title="{{ d.deleteLabel }}" style="width:44px; padding:0; display:flex; align-items:center; justify-content:center; border:none; border-radius:12px; background:none; color:{{ theme.inkSoft }}; cursor:pointer;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5"></path></svg></button></sc-if></div></sc-for></div>
+    <sc-if value="{{ deckConfirmOpen }}" hint-placeholder-val="{{ false }}"><div role="alertdialog" aria-label="Delete deck" style="margin-bottom:12px; padding:16px 18px; background:{{ theme.card }}; border-radius:20px;"><p style="margin:0 0 4px; font-size:17px; font-weight:800;">{{ deckConfirmTitle }}</p><p style="margin:0 0 14px; font-size:15px; line-height:1.45; font-weight:600; color:{{ theme.inkSoft }};">{{ deckConfirmText }}</p><div style="display:flex; gap:8px;"><button type="button" onClick="{{ onConfirmDeleteDeck }}" style="flex:1; min-height:48px; border-radius:14px; border:none; background:{{ theme.say }}; color:#FFFFFF; font-weight:800; cursor:pointer; font-size:16px;">Delete deck</button><button type="button" onClick="{{ onCancelDeleteDeck }}" style="flex:1; min-height:48px; border:none; border-radius:14px; background:{{ theme.chip }}; color:{{ theme.ink }}; font-size:16px; font-weight:800; cursor:pointer;">Keep it</button></div></div></sc-if>
     <div style="display:flex; align-items:center; gap:10px; height:48px; padding:0 14px; border-radius:14px; background:{{ theme.card }}; color:{{ theme.inkSoft }};"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M11 4 A7 7 0 1 1 10.99 4 Z M16 16 L20.5 20.5"></path></svg><input type="search" aria-label="Search your words" value="{{ searchTerm }}" onChange="{{ onSearchChange }}" placeholder="Search your words" autocapitalize="none" style="flex:1; min-width:0; height:44px; border:none; outline:none; background:none; color:{{ theme.ink }}; font-family:inherit; font-size:16px; font-weight:600;"></div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; padding:0 2px; font-size:14px;"><span style="font-weight:600; color:{{ theme.inkSoft }};">{{ wordCount }}</span></div>
     <sc-if value="{{ browseEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin:0; padding:40px 12px; text-align:center; font-size:15px; line-height:1.5; font-weight:600; color:{{ theme.inkSoft }};">{{ browseEmpty }}</p></sc-if>
@@ -267,8 +268,6 @@
       </div></sc-for>
       <sc-if value="{{ browseMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onBrowseMore }}" style="width:100%; min-height:56px; border:none; background:none; color:{{ theme.seal }}; font-size:16px; font-weight:800; cursor:pointer;">{{ browseMore }}</button></sc-if>
     </div></sc-if>
-    <sc-if value="{{ canDeleteDeck }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onAskDeleteDeck }}" style="display:block; margin:10px auto 0; min-height:48px; padding:0 16px; border:none; background:none; color:{{ theme.seal }}; font-size:15px; font-weight:800; cursor:pointer;">Delete this deck</button></sc-if>
-    <sc-if value="{{ deckConfirmOpen }}" hint-placeholder-val="{{ false }}"><div role="alertdialog" aria-label="Delete deck" style="margin-top:14px; padding:16px 18px; background:{{ theme.card }}; border-radius:20px;"><p style="margin:0 0 4px; font-size:17px; font-weight:800;">{{ deckConfirmTitle }}</p><p style="margin:0 0 14px; font-size:15px; line-height:1.45; font-weight:600; color:{{ theme.inkSoft }};">{{ deckConfirmText }}</p><div style="display:flex; gap:8px;"><button type="button" onClick="{{ onConfirmDeleteDeck }}" style="flex:1; min-height:48px; border-radius:14px; border:none; background:{{ theme.say }}; color:#FFFFFF; font-weight:800; cursor:pointer; font-size:16px;">Delete deck</button><button type="button" onClick="{{ onCancelDeleteDeck }}" style="flex:1; min-height:48px; border:none; border-radius:14px; background:{{ theme.chip }}; color:{{ theme.ink }}; font-size:16px; font-weight:800; cursor:pointer;">Keep it</button></div></div></sc-if>
     <datalist id="deckListOptions"><sc-for list="{{ deckNames }}" as="n" hint-placeholder-count="0"><option value="{{ n }}"></option></sc-for></datalist>
   </section>
   </sc-if>
@@ -863,7 +862,7 @@ class Component extends DCLogic {
     }
   };
 
-  // Which deck My words shows. It doesn't change what Study teaches.
+  // Which deck My decks shows. It doesn't change what Study teaches.
   showDeckWords(deck){
     this.setState(s => ({currentDeck: deck, confirmDeckDelete:false, deletedDeck:null, openWord:null, browseShown:60, editingId:null, editDraft:null, addForm:{...s.addForm, deck: deck === 'All' ? s.addForm.deck : deck}}));
   }
@@ -1104,7 +1103,11 @@ class Component extends DCLogic {
   }
 
   // ---- Delete a whole deck ----
-  onAskDeleteDeck = () => this.setState({confirmDeckDelete:true, deletedDeck:null}, () => setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50));
+  // The ✕ on a deck in My decks: shows that deck's words and asks first.
+  askDeleteDeck(deck){
+    this.showDeckWords(deck);
+    this.setState({confirmDeckDelete:true, removedCard:null}, () => window.scrollTo(0, 0));
+  }
   onCancelDeleteDeck = () => this.setState({confirmDeckDelete:false});
 
   onConfirmDeleteDeck = () => {
@@ -1321,7 +1324,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
-        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         barText:'', barUndo:false, onBarUndo:()=>{}, deckChips:[], deckNames:[], wordCount:'', hasRows:false, browseMore:'', onBrowseMore:()=>{}, practicePic:'', practiceStar:false, learnPrevFade:1, learnNextFade:1,
@@ -1350,7 +1353,8 @@ class Component extends DCLogic {
     const main = this.star;
     const deckChips = view0 !== 'browse' ? [] : ['All'].concat(main && main !== 'All' && deckNames.includes(main) ? [main] : [], deckNames.filter(n => n !== main)).map(n => ({
       name: `${n === main ? '★ ' : ''}${n === 'All' ? 'All decks' : n}`, pic: this.deckPic(n), pressed: n === deckName ? 'true' : 'false',
-      line: n === deckName ? theme.seal : 'transparent', onPick: () => this.showDeckWords(n) }));
+      line: n === deckName ? theme.seal : 'transparent', onPick: () => this.showDeckWords(n),
+      canDelete: n !== 'All', padRight: n === 'All' ? 14 : 2, deleteLabel: `Delete ${n}`, onDelete: () => this.askDeleteDeck(n) }));
 
     const view = this.state.view, group = view === 'review' ? 'study' : view === 'stats' ? 'progress' : 'decks';
     const navItems = [
@@ -1359,7 +1363,7 @@ class Component extends DCLogic {
       ['progress', 'Progress', 'stats', 'M5 20 V13 M12 20 V5 M19 20 V9']
     ].map(([key, label, to, icon]) => ({ key, label, icon, current: group === key ? 'page' : 'false',
       color: group === key ? theme.seal : theme.inkSoft, weight: group === key ? 800 : 600, onClick: () => this.setView(to) }));
-    const subnavItems = [['decks','Starter decks'],['browse','My words'],['learn','Practice'],['add','Add']].map(([key, label]) => ({
+    const subnavItems = [['decks','Starter decks'],['browse','My decks'],['learn','Practice'],['add','Add']].map(([key, label]) => ({
       key, label, pressed: view === key ? 'true' : 'false', bg: view === key ? '#FFD071' : theme.card, color: view === key ? '#3A2420' : theme.ink,
       onClick: () => this.setView(key) }));
     const hasCards = this.state.cards.length > 0;
@@ -1604,11 +1608,10 @@ class Component extends DCLogic {
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
-      canDeleteDeck: deckCards.length > 0 && !this.state.confirmDeckDelete,
       deckConfirmOpen: deckCards.length > 0 && this.state.confirmDeckDelete,
       deckConfirmTitle: `Delete "${deckName}"?`,
-      deckConfirmText: `This removes ${countCards(deckCards.length)}${learnedInDeck ? ` (${learnedInDeck} learned)` : ''} and their progress. You can undo it until you leave this page.`,
-      onAskDeleteDeck: this.onAskDeleteDeck, onCancelDeleteDeck: this.onCancelDeleteDeck,
+      deckConfirmText: `This removes ${countCards(deckCards.length)}${learnedInDeck ? ` (${learnedInDeck} learned)` : ''} and their progress. You can undo it until you open another deck or page.`,
+      onCancelDeleteDeck: this.onCancelDeleteDeck,
       onConfirmDeleteDeck: this.onConfirmDeleteDeck,
 
       hasReviewCard: !!card, noReviewCard: !card, reviewCard, isFlipped: this.state.isFlipped, notFlipped: !this.state.isFlipped,
