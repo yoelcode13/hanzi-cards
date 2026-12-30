@@ -2,6 +2,7 @@
 // but only when there is a native recording with a clear pitch: never a made-up line.
 // Plain DOM, separate from the main template. Recordings stay in memory and are never saved or sent.
 import { RATE, POINTS, analyse, compare, pitchNow, syllables, tonesOf } from './pitch.js';
+import { findNative, loadIndex } from './native.js';
 
 const FULL_FEEDBACK_MAX = 6;   // beyond this many syllables, splitting a recording is too unreliable to grade each one
 const GOAL = { 1: 'stay high and level', 2: 'rise, like asking "huh?"', 3: 'go low, then lift a little at the end', 4: 'drop sharply from high to low', 5: 'be short and light' };
@@ -10,11 +11,8 @@ const FITS = { 1: ['level'], 2: ['rise', 'dip'], 3: ['dip', 'fall'], 4: ['fall']
 const VERDICT = { match: ['✓', 'Right'], close: ['~', 'Not sure'], off: ['✕', 'Different'], none: ['?', 'Not heard'] };
 const TONE = ['', '1st tone', '2nd tone', '3rd tone', '4th tone', 'light tone'];
 
-let ctx = null, indexLoad = null;
+let ctx = null;
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
-const loadIndex = () => (indexLoad ||= fetch('./audio/index.json').then(r => { if(!r.ok) throw new Error('audio index'); return r.json(); })
-  .then(j => ({ words: j.words, syllables: new Map(j.syllables.map(s => [s.replace('!', ''), !s.endsWith('!')])) }))
-  .catch(err => { indexLoad = null; throw err; }));
 
 async function to16k(buffer){
   const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.max(1, Math.ceil(buffer.duration * RATE)), RATE);
@@ -22,27 +20,9 @@ async function to16k(buffer){
   return (await off.startRendering()).getChannelData(0);
 }
 
-// "zhàn" -> "zhan4", the name of its recording
-function clipName(p){
-  let tone = 5, base = '';
-  for(const c of p.normalize('NFD')){
-    const t = { '\u0304': 1, '\u0301': 2, '\u030c': 3, '\u0300': 4 }[c];
-    if(t) tone = t; else if(c === '\u0308') base = base.replace(/u$/, 'v'); else base += c;
-  }
-  return base + tone;
-}
-
 async function loadNative(card, syl){
-  const idx = await loadIndex(), han = (card.hanzi.match(/\p{Script=Han}/gu) || []).join('');
-  let file = '', drawable = false, cuts = null;
-  if([...han].length === 1){
-    const n = clipName(syl[0].pinyin);
-    if(idx.syllables.has(n)){ file = `s-${n}`; drawable = idx.syllables.get(n); }
-  }else if(Object.hasOwn(idx.words, han)){
-    file = 'w-' + [...han].map(c => c.codePointAt(0).toString(16)).join('-'); cuts = idx.words[han]; drawable = Array.isArray(cuts);
-  }
-  if(!file) return null;
-  const res = await fetch(`./audio/${file}.mp3`);
+  const found = findNative(await loadIndex(), card.hanzi, syl.length === 1 ? syl[0].pinyin : card.pinyin); if(!found) return null;
+  const { url, cuts, drawable } = found, res = await fetch(url);
   if(!res.ok) return null;
   const bytes = await res.arrayBuffer();
   const buffer = await new Promise((ok, no) => audio().decodeAudioData(bytes, ok, no));   // callback form: older Safari

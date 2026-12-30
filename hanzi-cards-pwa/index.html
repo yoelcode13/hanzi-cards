@@ -354,7 +354,7 @@
       </sc-if>
       <p style="margin:12px 0 0; font-size:14px; color:{{ theme.inkSoft }}; font-weight:600;">{{ lastBackupText }}</p></div>
     <div style="background:{{ theme.card }}; border-radius:20px; padding:16px 18px;"><h2 style="margin:0; font-size:17px; line-height:1.3; font-weight:800;">How reviews work</h2><p style="margin:4px 0 0; font-size:15px; line-height:1.45; color:{{ theme.inkSoft }}; font-weight:600;">Each time you remember a word, it waits longer before coming back. Once that wait reaches 21 days, the word counts as learned.</p></div>
-    <p style="margin:2px 0 0; text-align:center; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }}; font-weight:600;">Hanzi Cards · Made by Yoel · © 2026<br>Timing based on SM-2 by Piotr Woźniak (SuperMemo)</p>
+    <p style="margin:2px 0 0; text-align:center; font-size:14px; line-height:1.5; color:{{ theme.inkSoft }}; font-weight:600;">Hanzi Cards · Made by Yoel · © 2026<br>Timing based on SM-2 by Piotr Woźniak (SuperMemo)<br>Native recordings: <a href="https://github.com/hugolpz/audio-cmn" target="_blank" rel="noopener" style="color:inherit;">Audio-CMN</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit;">CC BY-SA 4.0</a></p>
     </sc-if>
   </section>
   </sc-if>
@@ -481,6 +481,8 @@ class Component extends DCLogic {
     }
     sessionStorage.removeItem('retriedLoad');
     this.data = mod;
+    // Which words have a native recording. Loaded early, because iPhones only play a sound that starts right at the tap.
+    import('./native.js').then(async m => { this.native = { findNative: m.findNative, index: await m.loadIndex() }; }).catch(() => {});
     try{
       const dm = await mod.Store.get('darkMode');
       if(dm && dm.value === 'true') this.setState({darkMode:true});
@@ -780,8 +782,10 @@ class Component extends DCLogic {
     return this.data.literalBreakdown(card.hanzi);
   }
 
-  // Each tap switches between normal and slow. With onEnd (from Say it) it is always normal speed.
-  speak(text, onEnd){
+  // Plays the native recording if the word has one, otherwise a computer voice. Each tap switches between normal and slow.
+  // With onEnd (from Say it, for words without a recording) it is the computer voice at normal speed.
+  speak(card, onEnd){
+    const text = card.hanzi;
     try{
       const isSlow = !onEnd && !!this.speakSlowNext.get(text);
       const fallback = () => {
@@ -795,6 +799,17 @@ class Component extends DCLogic {
         }
       };
       if(!this._audioEl){ this._audioEl = new Audio(); }
+      const native = !onEnd && this.native && this.native.findNative(this.native.index, card.hanzi, card.pinyin);
+      if(native){
+        const el = this._audioEl, computer = () => { this.speakSlowNext.delete(text); this.speak(card, () => {}); };
+        if('speechSynthesis' in window) window.speechSynthesis.cancel();
+        el.onended = el.onplaying = null; el.onerror = computer;
+        el.src = native.url; el.preservesPitch = el.webkitPreservesPitch = true; el.playbackRate = isSlow ? 0.6 : 1;
+        el.play().catch(err => { if(err.name !== 'AbortError' && el.onerror === computer){ el.onerror = null; computer(); } });
+        this.speakSlowNext.set(text, !isSlow);
+        this.forceUpdate();
+        return;
+      }
       let started = false;
       this._audioEl.onerror = fallback;
       this._audioEl.onended = onEnd || null;
@@ -823,7 +838,7 @@ class Component extends DCLogic {
     try{
       const mod = await import('./pronounce.js');
       mod.openPronounce({ hanzi: card.hanzi, pinyin: card.pinyin, meaning: card.meaning, theme: this.getTheme(), player,
-        speak: (text, onEnd = () => {}) => this.speak(text, onEnd),
+        speak: (hanzi, onEnd = () => {}) => this.speak({ hanzi }, onEnd),
         stopVoice: () => { this._audioEl.pause(); this._audioEl.removeAttribute('src'); if('speechSynthesis' in window) speechSynthesis.cancel(); } });
     }catch(err){
       window.alert("Couldn't open the recording screen. Check your connection and try again.");
@@ -1495,7 +1510,7 @@ class Component extends DCLogic {
         size: c.hanzi.length <= 4 ? 26 : c.hanzi.length <= 6 ? 19 : 15,
         onEdit: () => this.editStart(c),
         onDelete: () => this.deleteCard(c.id),
-        onSpeak: () => this.speak(c.hanzi), onSay: () => this.sayIt(c),
+        onSpeak: () => this.speak(c), onSay: () => this.sayIt(c),
         speakTitle: this.speakTitle(c.hanzi)
       };
     });
@@ -1569,7 +1584,7 @@ class Component extends DCLogic {
       const name = r => r.charAt(0).toUpperCase() + r.slice(1), next = d.dueIn(statsCard.due - t);
       statsDetail = {
         hanzi: statsCard.hanzi, pinyin: statsCard.pinyin, meaning: statsCard.meaning, size: statsCard.hanzi.length <= 4 ? 54 : statsCard.hanzi.length <= 7 ? 36 : 26,
-        onSpeak: () => this.speak(statsCard.hanzi), accuracy, hasReviews: total > 0, noReviews: total === 0,
+        onSpeak: () => this.speak(statsCard), accuracy, hasReviews: total > 0, noReviews: total === 0,
         dash: `${round * accuracy / 100} ${round}`, summary: `Good or Easy ${right} of ${plural(total, 'time')}`,
         breakdown: Object.keys(counts).map(r => ({ label: name(r), count: counts[r], pct: total ? 100 * counts[r] / total : 0, color: r === 'again' ? theme.say : r === 'hard' ? '#FFD071' : theme.green })),
         recent: log.slice(-8).reverse().map(e => ({ label: name(e.rating), bg: looks[e.rating][0], fg: looks[e.rating][1], title: new Date(e.ts).toLocaleDateString() })),
@@ -1639,7 +1654,7 @@ class Component extends DCLogic {
       reviewFlipTransition: this.state.suppressFlipAnim ? 'none' : 'transform 0.5s cubic-bezier(.4,.2,.2,1)',
       reviewFrontVisibility: this.state.isFlipped ? 'hidden' : 'visible',
       reviewBackVisibility: this.state.isFlipped ? 'visible' : 'hidden',
-      onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card.hanzi); },
+      onFlipCard: this.flipCard, onSayReview: (e) => { if(e) e.stopPropagation(); card && this.sayIt(card); }, onSpeakReview: (e) => { if(e) e.stopPropagation(); reviewCard && this.speak(card); },
       showRateTip: this.state.cards.reduce((n, c) => n + (c.reviewLog ? c.reviewLog.length : 0), 0) < 30,   // only while the buttons are new to someone
       rateOptions,
       particles: this.state.particles, sealShow: this.state.sealShow,
@@ -1650,7 +1665,7 @@ class Component extends DCLogic {
       learnFlipTransform: this.state.learnFlipped ? 'rotateY(180deg)' : 'none',
       learnFrontVisibility: this.state.learnFlipped ? 'hidden' : 'visible',
       learnBackVisibility: this.state.learnFlipped ? 'visible' : 'hidden',
-      onFlipLearnCard: this.flipLearnCard, onSayLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.sayIt(this.currentLearnCard()); }, onSpeakLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.speak(learnCard.hanzi); },
+      onFlipLearnCard: this.flipLearnCard, onSayLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.sayIt(this.currentLearnCard()); }, onSpeakLearn: (e) => { if(e) e.stopPropagation(); learnCard && this.speak(this.currentLearnCard()); },
       learnPrevDisabled: this.state.learnIndex === 0, learnNextDisabled: this.state.learnIndex >= this.state.learnList.length - 1,
       onLearnPrev: () => this.moveLearn(-1), onLearnNext: () => this.moveLearn(1),
       learnPositionText: this.state.learnList.length ? `${this.state.learnIndex+1} of ${this.state.learnList.length}` : '',
