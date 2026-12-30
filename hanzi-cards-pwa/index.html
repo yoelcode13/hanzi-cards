@@ -101,7 +101,8 @@
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; font-size:14px; font-weight:700;">
         <button type="button" aria-expanded="{{ todayOpen }}" onClick="{{ onToggleToday }}" style="display:flex; align-items:center; gap:5px; min-height:44px; padding:0; border:none; background:none; color:{{ theme.ink }}; font-size:14px; font-weight:700; cursor:pointer;">{{ todayCount }}<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{ theme.inkSoft }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate({{ todayTurn }}deg);"><path d="M2 4 L6 8 L10 4"></path></svg></button>
-        <span style="color:{{ theme.inkSoft }};">{{ reviewsText }}</span>
+        <button type="button" onClick="{{ onReviewsFirst }}" disabled="{{ noReviews }}" aria-pressed="{{ reviewsPressed }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ reviewsColor }}; opacity:{{ reviewsOpacity }}; font-size:14px; font-weight:800; cursor:pointer;">{{ reviewsText }}</button>
+        <sc-if value="{{ showNewCards }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onNewCards }}" aria-pressed="{{ newPressed }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ newColor }}; font-size:14px; font-weight:800; cursor:pointer;">New cards</button></sc-if>
         <sc-if value="{{ canLearnMore }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onLearnMore }}" style="min-height:44px; padding:0; border:none; background:none; color:{{ theme.inkSoft }}; font-size:14px; font-weight:800; cursor:pointer;">{{ learnMoreLabel }}</button></sc-if>
       </div>
       <sc-if value="{{ todayOpen }}" hint-placeholder-val="{{ false }}">
@@ -674,16 +675,29 @@ class Component extends DCLogic {
   openDeck(deck){
     const plan = this.plan();
     const from = deck === 'All' && this.data.hasNewWords(this.state.cards, this.star) ? this.star : deck, open = this.studyDeck(plan);
+    if(this.reviewsFirst(plan)) this.studyPick = null;   // opening any deck puts new words first again
     if(from !== plan.deck && plan.left && this.data.hasNewWords(this.state.cards, from)) this.takeWordsFrom(from);
-    else if(deck === open) return;
+    else if(deck === open && this.studyPick) return;
     this.setStudyDeck(deck);
   }
-  setStudyDeck(deck){
-    this.studyPick = { day: this.plan().today, deck };
+  setStudyDeck(deck, more){
+    this.studyPick = { day: this.plan().today, deck, ...more };
     this.data.Store.set('studyDeck', JSON.stringify(this.studyPick));
     this.setState({isFlipped:false, qIndex:0}, () => this.buildQueue());
   }
-  pickToday(){ const plan = this.plan(); return this.data.pickForDeck(this.state.cards, plan, this.studyDeck(plan), this.now()); }
+  // The reviews button: every deck, reviews before new words, until they open a deck, press New cards or a new day starts.
+  reviewsFirst(plan){ const pick = this.studyPick; return !!pick && !!pick.from && pick.day === plan.today; }
+  onReviewsFirst = () => {
+    const plan = this.plan();
+    if(!this.reviewsFirst(plan)) this.setStudyDeck('All', { from: this.studyDeck(plan) });
+  };
+  // Where new words are: the deck on screen (or the one open before reviews), or All decks if it has none left.
+  newCardsDeck(plan){
+    const deck = this.reviewsFirst(plan) ? this.studyPick.from : this.studyDeck(plan);
+    return this.data.hasNewWords(this.state.cards, deck) ? deck : 'All';
+  }
+  onNewCards = () => this.openDeck(this.newCardsDeck(this.plan()));
+  pickToday(){ const plan = this.plan(); return this.data.pickForDeck(this.state.cards, plan, this.studyDeck(plan), this.now(), this.reviewsFirst(plan)); }
 
   buildQueue(){
     this.setState({queue: this.pickToday().cards.map(c => c.id), qIndex:0});
@@ -699,7 +713,7 @@ class Component extends DCLogic {
   // "Learn 10 more" and "Keep reviewing" add to today only.
   learnMore(){
     this.saveToday(this.data.learnMore(this.state.cards, this.state.newPerDay, this.plan().save, 10, this.now()));
-    const plan = this.plan(), deck = this.studyDeck(plan);
+    const plan = this.plan(), deck = this.reviewsFirst(plan) ? this.newCardsDeck(plan) : this.studyDeck(plan);
     if(deck !== 'All' && deck !== plan.deck) this.takeWordsFrom(deck);
     this.setStudyDeck(deck);
   }
@@ -1307,7 +1321,7 @@ class Component extends DCLogic {
     if(!d || !this.state.loaded){
       return { loaded:false, theme, emptyTitle:'', emptyText:'', noCardsAtAll:false, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
-        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
+        navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', canDeleteDeck:false, deckConfirmOpen:false, deckUndoText:'',
         particles:[], sealShow:false, darkMode:false, toggleTitle:'', yinYangTurn:0, yinYangRim:theme.ink,
         showRateTip:false, rateOptions:[], reviewCard:null, isFlipped:false, onFlipCard:()=>{}, onToggleDarkMode:()=>{},
         barText:'', barUndo:false, onBarUndo:()=>{}, deckChips:[], deckNames:[], wordCount:'', hasRows:false, browseMore:'', onBrowseMore:()=>{}, practicePic:'', practiceStar:false, learnPrevFade:1, learnNextFade:1,
@@ -1393,7 +1407,9 @@ class Component extends DCLogic {
     const newTotal = plan.goal === Infinity ? todayList.length : plan.goal, newDone = todayList.filter(w => w.state === 'done').length;
     const row = Math.max(0, Math.min(Math.floor(newDone / 10), Math.ceil(newTotal / 10) - 1)) * 10;
     const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track }));
-    const reviewsNow = d.pickCards(pool, plan, t).cards.filter(isReviewCard).length;
+    const reviewsNow = d.pickCards(this.state.cards, plan, t).cards.filter(isReviewCard).length;   // every deck, like the button
+    const reviewsFirst = reviewsNow > 0 && this.reviewsFirst(plan);
+    const showNewCards = newDone < newTotal;   // once they're all done it becomes Learn 10 more
     const studyName = studyDeck === 'All' ? 'All decks' : studyDeck;
     // Offered while the deck on screen still has words that aren't on today's list.
     const more = pool.some(c => d.isNew(c) && !c.suspended && !plan.words.includes(d.wordKey(c))) ? Math.max(0, Math.min(10, plan.unseen - plan.left)) : 0;
@@ -1563,8 +1579,10 @@ class Component extends DCLogic {
       fadedStars: deckMenu.some(m => m.starOff === 'true') ? ' Faded stars have no new words left.' : '',
       studyDeckName: studyName, onLearningDeck: studyDeck === main,
       dashes, dashLabel: `${newDone} of ${newTotal} new words done`, reviewsText: reviewsNow === 1 ? '1 review' : `${reviewsNow} reviews`,
+      onReviewsFirst: this.onReviewsFirst, noReviews: !reviewsNow, reviewsPressed: reviewsFirst ? 'true' : 'false', reviewsColor: reviewsFirst ? theme.seal : theme.inkSoft, reviewsOpacity: reviewsNow ? 1 : 0.55,
+      showNewCards, onNewCards: this.onNewCards, newPressed: reviewsFirst ? 'false' : 'true', newColor: reviewsFirst ? theme.inkSoft : theme.seal,
       newPerDay: this.state.newPerDay === Infinity ? 'none' : String(this.state.newPerDay), onNewPerDayChange: this.onNewPerDayChange,
-      canLearnMore: more > 0, learnMoreLabel: `Learn ${more} more`,
+      canLearnMore: more > 0 && !showNewCards, learnMoreLabel: `Learn ${more} more`,
       showToday: this.state.view === 'review' && hasCards, todayOpen: this.state.todayOpen, todayTurn: this.state.todayOpen ? 180 : 0, onToggleToday: this.onToggleToday,
       todayCount: newTotal ? `${newDone} of ${newTotal} new words` : 'No new words today',
       todayWords: todayList.slice(0, 40).map(w => ({ hanzi: w.card.hanzi, ...todayLook[w.state] })),
