@@ -670,7 +670,7 @@ export function newCard(hanzi, pinyin, meaning, deck, literal){
   return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now(), v: 3 };
 }
 
-import { wordKey } from './timing.js';
+import { wordKey, isNew } from './timing.js';
 export * from './timing.js';   // review timing, daily limits and linked copies
 
 export const SENTENCE_BANK = [
@@ -1028,25 +1028,22 @@ const COLORS = words([
   ["棕色", "zōng sè", "brown"],
 ]);
 
-// Everyday animals first, then the twelve zodiac animals in order. The zodiac uses the short names 兔, 虎 and 猴.
+// Everyday animals first, then the twelve zodiac animals in order. 兔子, 老虎 and 猴子 are the everyday names; the short zodiac names are left out.
 const ANIMALS = words([
   ["猫", "māo", "cat"],
   ["鸟", "niǎo", "bird"],
   ["鱼", "yú", "fish"],
   ["熊猫", "xióng māo", "panda", "bear + cat"],
-  ["兔子", "tù zi", "rabbit"],
-  ["老虎", "lǎo hǔ", "tiger"],
-  ["猴子", "hóu zi", "monkey"],
   ["一只", "yì zhī", "one (animals): 一只猫, a cat"],
   ["鼠", "shǔ", "rat"],
   ["牛", "niú", "ox / cow"],
-  ["虎", "hǔ", "tiger"],
-  ["兔", "tù", "rabbit"],
+  ["老虎", "lǎo hǔ", "tiger"],
+  ["兔子", "tù zi", "rabbit"],
   ["龙", "lóng", "dragon"],
   ["蛇", "shé", "snake"],
   ["马", "mǎ", "horse"],
   ["羊", "yáng", "goat / sheep"],
-  ["猴", "hóu", "monkey"],
+  ["猴子", "hóu zi", "monkey"],
   ["鸡", "jī", "rooster / chicken"],
   ["狗", "gǒu", "dog"],
   ["猪", "zhū", "pig"],
@@ -1546,13 +1543,25 @@ export function updateFeelings(cards){
 }
 
 // December 2026: Zodiac animals became part of Animals. Moves the saved zodiac cards over and joins words that were in both,
-// keeping every answer. Two copies stay apart only if both were edited. Returns the new list, or null if nothing changed.
+// keeping every answer. Two copies stay apart only if both were edited. The short zodiac names 兔, 虎 and 猴 give way to
+// 兔子, 老虎 and 猴子, which take over their progress unless they have their own. Returns the new list, or null if nothing changed.
 export function mergeAnimals(cards){
   if(!cards.some(c => c.deck === 'Zodiac animals')) return null;
   const original = { '牛': ['cow', 'ox / cow'], '马': ['horse'], '猪': ['pig'], '狗': ['dog'] };
   const edited = (c) => !(original[c.hanzi] || []).includes(c.meaning) || !!c.literal || !!c.own;
+  const short = { '兔': '兔子', '虎': '老虎', '猴': '猴子' };
+  const isShort = (c) => c.deck === 'Zodiac animals' && short[c.hanzi] && !c.literal && !c.own && c.meaning === ANIMALS.find(w => w.hanzi === short[c.hanzi]).meaning;
+  const longs = new Map(cards.filter(c => c.deck === 'Animals').map(c => [c.hanzi, c])), shorts = new Map(cards.filter(isShort).map(c => [short[c.hanzi], c]));
   const next = [], seen = new Map();
-  for(const old of cards){
+  for(let old of cards){
+    if(isShort(old)){
+      if(longs.has(short[old.hanzi])) continue;
+      const { hanzi, pinyin } = ANIMALS.find(w => w.hanzi === short[old.hanzi]);
+      old = { ...old, hanzi, pinyin };
+    }else if(old.deck === 'Animals' && isNew(old) && shorts.has(old.hanzi)){
+      const { id, hanzi, pinyin, meaning, literal, deck, own, created } = old;
+      old = { ...shorts.get(old.hanzi), id, hanzi, pinyin, meaning, literal, deck, own, created };
+    }
     if(old.deck !== 'Animals' && old.deck !== 'Zodiac animals'){ next.push(old); continue; }
     const c = { ...old, deck: 'Animals' }, key = wordKey(c), i = seen.get(key);
     if(i === undefined || old.deck === next[i].from || (edited(c) && edited(next[i].card))){
