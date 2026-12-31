@@ -37,7 +37,7 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
         + `<path d='M-24 -25H2C17 -20 17 20 2 25H-24Z' fill='~' stroke='^' stroke-width='3.4'/><path d='M-20 14H5' stroke='^' stroke-width='2.6'/>`;
     return `<svg class="part" viewBox="-60 -60 140 120" style="left:${(94 + i * STEP + (i === N - 1 ? -4 : 0) - 60 * s).toFixed(1)}px; top:${(92 - 60 * s).toFixed(1)}px; width:${(140 * s).toFixed(1)}px; height:${(120 * s).toFixed(1)}px; transform-origin:42.86% 50%; z-index:${N - i}; ${at(i)}">${paint(shape)}</svg>`;
   };
-  const CURLS = 'M12 41C7 30 20 22 29 28C37 35 29 44 22 40C18 36 23 31 27 34M42 37C35 18 55 6 70 15C83 25 73 42 60 37C50 31 56 19 65 23C71 28 65 34 61 30M50 36C45 23 57 14 67 19M77 41C73 28 88 20 98 28C105 37 95 45 88 40C84 36 89 30 94 34M33 44H50M66 45H80M102 43H110';
+  const CURLS = 'M12 41C7 30 20 22 29 28C37 35 29 44 22 40C18 36 23 31 27 34M42 37C35 18 55 6 70 15C83 25 73 42 60 37C50 31 56 19 65 23C71 28 65 34 61 30M77 41C73 28 88 20 98 28C105 37 95 45 88 40C84 36 89 30 94 34';
   const cloud = (top, size, time, at) => `<svg class="cloud" viewBox="0 0 120 50" style="top:${top}%; width:${size}px; animation-duration:${time}s; animation-delay:${-time * at}s;"><path d="M4 48C-3 38 6 26 17 28C16 14 33 7 44 15C50 -1 77 -1 82 17C94 11 107 20 104 32C114 31 121 40 116 48Z" fill="${soft}"/><path d="${CURLS}" fill="none" stroke="${bg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   // The face. Every shape is from the drawing, in its order there; they're only sorted into parts that can move.
