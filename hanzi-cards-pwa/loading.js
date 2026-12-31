@@ -31,7 +31,7 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
   const farLeg = (i, big) => `<svg class="part" viewBox="-60 -60 140 120" style="left:${(94 + i * STEP - 60).toFixed(1)}px; top:32px; width:140px; height:120px; transform-origin:42.86% 50%; z-index:0; ${at(i)}">${paint(leg(i, big, 11, TIME / 2), far)}</svg>`;
   const piece = (i) => {
     const s = i === N - 1 ? 0.5 : i < 3 ? 0.86 + i * 0.05 : 1 - Math.pow((i - 2) / (N - 2), 1.35) * 0.74;
-    const tail = i === N - 1, near = { 8: 0.86, 15: 0.72 }[i];
+    const tail = i === N - 1, near = { 8: 0.71, 15: 0.6 }[i];
     const shape = tail ? `<path d='M-14 -12C6 -44 34 -52 66 -40C50 -38 44 -30 42 -22C54 -26 68 -22 78 -12C62 -14 52 -8 46 0C56 2 64 10 66 22C54 12 42 12 32 16C16 22 0 18 -14 12Z' fill='~' stroke='^' stroke-width='5' stroke-linejoin='round'/>`
       : `${near ? leg(i, near / s, 13) : ''}${i > 3 ? `<path d='${FIN}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}`
         + `<path d='M-24 -25H2C17 -20 17 20 2 25H-24Z' fill='~' stroke='^' stroke-width='3.4'/><path d='M-20 14H5' stroke='^' stroke-width='2.6'/>`;
@@ -85,14 +85,14 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
     #loading .part, #loading .head{ position:absolute; overflow:visible; will-change:transform; }
     #loading .part{ animation:zl-body ${TIME}s linear infinite; }
     #loading .head{ left:0; top:0; width:158px; height:158px; z-index:50; transform-origin:70% 60%; animation:zl-head ${TIME}s ${(TIME / WAVE - TIME * 3).toFixed(3)}s linear infinite; }
-    #loading .words{ position:absolute; left:20px; right:20px; top:calc(44% + ${Math.round(140 * size)}px); text-align:center; font-size:18px; line-height:1.4; font-weight:800; }
+    #loading .words{ position:absolute; left:20px; right:20px; top:calc(44% + ${Math.round(130 * size)}px); text-align:center; font-size:18px; line-height:1.4; font-weight:800; }
     #loading button{ display:block; margin:18px auto 0; min-height:52px; padding:0 30px; border:none; border-radius:16px; background:${dark ? '#C2432B' : '#A8341F'}; color:#FFFFFF; font:800 17px Nunito,system-ui,sans-serif; cursor:pointer; }
     #loading button[hidden]{ display:none; }
     @media (prefers-reduced-motion: reduce){ #loading .dragon *, #loading .cloud{ animation-play-state:paused; } }
   </style>
   <div class="sky">
     <div aria-hidden="true">${cloud(15, 128, 7, 0.55)}${cloud(23, 80, 10, 0.1)}${cloud(71, 92, 8.5, 0.8)}${cloud(80, 140, 6, 0.3)}
-      <div class="dragon" style="transform:scale(${size});">${farLeg(5.4, 0.8)}${farLeg(12.6, 0.66)}${Array.from({ length: N }, (_, i) => piece(i)).join('')}
+      <div class="dragon" style="transform:scale(${size});">${farLeg(5.4, 0.66)}${farLeg(12.6, 0.55)}${Array.from({ length: N }, (_, i) => piece(i)).join('')}
         <svg class="head" viewBox="0 0 80 80">${paint(outline, bg)}${paint(FACE)}</svg></div></div>
     <div class="words"><span role="status">Loading…</span><button type="button" hidden>Try again</button></div>
   </div>`;
