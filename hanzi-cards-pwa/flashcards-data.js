@@ -670,6 +670,7 @@ export function newCard(hanzi, pinyin, meaning, deck, literal){
   return { id: uid(), hanzi, pinyin, meaning, deck: (deck || 'General'), literal: (literal || '').trim(), suspended: false, learned: false, learnedAt: null, ease: 2.5, interval: 0, reps: 0, due: Date.now(), created: Date.now(), v: 3 };
 }
 
+import { wordKey } from './timing.js';
 export * from './timing.js';   // review timing, daily limits and linked copies
 
 export const SENTENCE_BANK = [
@@ -1027,22 +1028,16 @@ const COLORS = words([
   ["棕色", "zōng sè", "brown"],
 ]);
 
+// Everyday animals first, then the twelve zodiac animals in order. The zodiac uses the short names 兔, 虎 and 猴.
 const ANIMALS = words([
   ["猫", "māo", "cat"],
-  ["狗", "gǒu", "dog"],
   ["鸟", "niǎo", "bird"],
   ["鱼", "yú", "fish"],
-  ["兔子", "tù zi", "rabbit"],
   ["熊猫", "xióng māo", "panda", "bear + cat"],
-  ["马", "mǎ", "horse"],
-  ["牛", "niú", "cow"],
-  ["猪", "zhū", "pig"],
+  ["兔子", "tù zi", "rabbit"],
   ["老虎", "lǎo hǔ", "tiger"],
   ["猴子", "hóu zi", "monkey"],
   ["一只", "yì zhī", "one (animals): 一只猫, a cat"],
-]);
-
-const ZODIAC = words([
   ["鼠", "shǔ", "rat"],
   ["牛", "niú", "ox / cow"],
   ["虎", "hǔ", "tiger"],
@@ -1526,8 +1521,7 @@ export const STARTER_DECKS = [
   { deck:'Top 50 action verbs', glyph:'动', about:'Things you do: go, eat, buy, write, run', topic:true, words:VERBS },
   { deck:'Modal verbs', glyph:'能', about:'Can, should, must, want to, and how to say no', topic:true, words:MODALS },
   { deck:'Colors', glyph:'色', about:'The eleven basic colors', topic:true, words:COLORS },
-  { deck:'Animals', glyph:'猫', about:'Pets, farm animals and a panda', topic:true, words:ANIMALS },
-  { deck:'Zodiac animals', glyph:'龙', about:'All twelve, in zodiac order', topic:true, words:ZODIAC },
+  { deck:'Animals', glyph:'龙', about:'Pets, farm animals, a panda and the whole zodiac', topic:true, words:ANIMALS },
   { deck:'HSK 1', glyph:'一', about:'Words from the first level of the HSK exam', words:uniqueWords(IMPORT_BATCH_HSK1) },
   { deck:'HSK 2', glyph:'二', about:'Words from the second level', words:uniqueWords(IMPORT_BATCH_HSK2) },
   { deck:'HSK 3', glyph:'三', about:'The most useful words from the third level', words:HSK3 },
@@ -1549,6 +1543,32 @@ export function updateFeelings(cards){
     return [newCard(hope.hanzi, hope.pinyin, hope.meaning, 'Feelings', hope.literal)];
   });
   return changed ? next : null;
+}
+
+// December 2026: Zodiac animals became part of Animals. Moves the saved zodiac cards over and joins words that were in both,
+// keeping every answer. Two copies stay apart only if both were edited. Returns the new list, or null if nothing changed.
+export function mergeAnimals(cards){
+  if(!cards.some(c => c.deck === 'Zodiac animals')) return null;
+  const original = { '牛': ['cow', 'ox / cow'], '马': ['horse'], '猪': ['pig'], '狗': ['dog'] };
+  const edited = (c) => !(original[c.hanzi] || []).includes(c.meaning) || !!c.literal || !!c.own;
+  const next = [], seen = new Map();
+  for(const old of cards){
+    if(old.deck !== 'Animals' && old.deck !== 'Zodiac animals'){ next.push(old); continue; }
+    const c = { ...old, deck: 'Animals' }, key = wordKey(c), i = seen.get(key);
+    if(i === undefined || old.deck === next[i].from || (edited(c) && edited(next[i].card))){
+      if(i === undefined) seen.set(key, next.length);
+      next.push({ from: old.deck, card: c });
+      continue;
+    }
+    const first = next[i].card, keep = edited(c) ? c : first, drop = keep === c ? first : c;
+    for(const log of ['reviewLog', 'oldLog']){
+      const all = new Map([...(drop[log] || []), ...(keep[log] || [])].map(e => [e.ts, e]));
+      if(all.size) keep[log] = Array.from(all.values()).sort((a, b) => a.ts - b.ts);
+    }
+    if(keep.hanzi === '牛' && !edited(keep)) keep.meaning = 'ox / cow';
+    next[i].card = keep;
+  }
+  return next.map(c => c.from ? c.card : c);
 }
 
 export function missingFromStarter(starter, cards){

@@ -489,6 +489,7 @@ class Component extends DCLogic {
     await this.updateFeelings();
     this.updateOldCards();
     this.includeAllCards();
+    await this.mergeAnimals();
     try{
       const np = await mod.Store.get('newPerDay');
       if(np && np.value) this.setState({newPerDay: np.value === 'none' ? Infinity : Number(np.value) || mod.NEW_PER_DAY});
@@ -630,6 +631,24 @@ class Component extends DCLogic {
     const cards = d.updateFeelings(this.state.cards);
     if(cards){ await new Promise(ok => this.setState({cards}, ok)); await this.saveCards(cards); }   // later steps read the state
     d.Store.set('feelingsUpdated', '1');
+  }
+
+  // Zodiac animals is part of Animals now. Runs after copies are linked, so both share the same progress. Once per browser.
+  async mergeAnimals(){
+    const d = this.data, done = await d.Store.get('animalsMerged');
+    if(done && done.value) return;
+    const cards = d.mergeAnimals(this.state.cards);
+    if(cards){
+      await new Promise(ok => this.setState({cards}, ok));
+      await this.saveCards(cards);
+      const star = await d.Store.get('star');
+      if(star && star.value === 'Zodiac animals') await d.Store.set('star', 'Animals');
+      for(const key of ['today', 'studyDeck']){
+        const saved = await d.Store.get(key);
+        if(saved && saved.value) await d.Store.set(key, saved.value.replaceAll('"Zodiac animals"', '"Animals"'));
+      }
+    }
+    await d.Store.set('animalsMerged', '1');
   }
 
   // Cards from before the gaps could grow, and copies of a word that aren't linked yet (timing.js).
@@ -1103,6 +1122,7 @@ class Component extends DCLogic {
     const old = this.readSaved();
     try{
       note();
+      if(!data.hanzi_animalsMerged) localStorage.removeItem('hanzi_animalsMerged');   // an older backup still has the zodiac deck
       for(const k in data) localStorage.setItem(k, data[k]);
       location.reload();
     }catch(err){
