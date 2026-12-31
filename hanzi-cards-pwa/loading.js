@@ -18,21 +18,61 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
   }).join('') + '}';
 
   const FIN = "M-9 -23C-6 -34 3 -42 17 -45C10 -38 9 -31 13 -22Z";
-  const LEG = "M-8 14C-6 28 2 36 15 37C11 41 11 45 14 49C18 45 22 43 27 44C24 40 27 37 33 36C27 32 24 33 20 31C12 28 11 21 12 12Z";
+  // A leg, swept back: tuft, thigh with scales, shin and four claws. Drawn from the hip at 0 0.
+  const line = (d, w = 2.3) => `<path d='${d}' fill='none' stroke='^' stroke-width='${w}' stroke-linecap='round'/>`;
+  const solid = (d) => `<path d='${d}' fill='~' stroke='^' stroke-width='2.6' stroke-linejoin='round'/>`;
+  const LEG = solid('M-8 34C-19 39 -27 49 -26 62C-20 54 -14 53 -9 55C-9 50 -3 48 5 47Z')
+    + solid('M36 47C34 36 41 28 51 27C46 33 46 40 47 47Z') + solid('M41 43C52 35 65 38 72 47C63 44 56 47 50 52Z') + solid('M42 49C55 49 65 57 66 68C59 60 51 59 43 58Z') + solid('M39 52C47 60 49 71 43 80C42 70 36 65 30 59Z')
+    + solid('M2 29C14 29 28 35 45 42C49 48 47 56 40 60C25 58 8 55 -2 45Z') + line('M15 36L11 51M24 39.500L20 54M33 43L29.500 56.500')
+    + solid('M-17 2C-23 19 -17 37 0 44C10 47 20 43 23 34C26 23 21 11 13 2Z') + line('M-12 13C-9 19 -3 19 0 13C3 19 9 19 12 13M-14 23C-11 29 -4 29 -1 23C2 29 9 29 12 23M-7 33C-4 38 2 38 5 33C8 37 13 37 16 33');
   const piece = (i) => {
     const s = i === N - 1 ? 0.5 : i < 3 ? 0.86 + i * 0.05 : 1 - Math.pow((i - 2) / (N - 2), 1.35) * 0.74;
-    const tail = i === N - 1, leg = i === 5 || i === 12;
+    const tail = i === N - 1, leg = { 5: 1.08, 13: 0.96 }[i];
     const shape = tail ? `<path d='M-14 -12C6 -44 34 -52 66 -40C50 -38 44 -30 42 -22C54 -26 68 -22 78 -12C62 -14 52 -8 46 0C56 2 64 10 66 22C54 12 42 12 32 16C16 22 0 18 -14 12Z' fill='~' stroke='^' stroke-width='5' stroke-linejoin='round'/>`
-      : `${leg ? `<path d='${LEG}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}${i > 2 ? `<path d='${FIN}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}`
+      : `${leg ? `<g transform='translate(0 9) rotate(12) scale(${(leg * 0.88 / s).toFixed(3)})'><g class='kick' style='animation-delay:${(-i * 0.21).toFixed(2)}s'>${LEG}</g></g>` : ''}${i > 3 ? `<path d='${FIN}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}`
         + `<path d='M-24 -25H2C17 -20 17 20 2 25H-24Z' fill='~' stroke='^' stroke-width='3.4'/><path d='M-20 14H5' stroke='^' stroke-width='2.6'/>`;
     return `<svg class="part" viewBox="-60 -60 140 120" style="left:${(94 + i * STEP + (i === N - 1 ? -4 : 0) - 60 * s).toFixed(1)}px; top:${(92 - 60 * s).toFixed(1)}px; width:${(140 * s).toFixed(1)}px; height:${(120 * s).toFixed(1)}px; transform-origin:42.86% 50%; z-index:${N - i}; animation-delay:${((i + 1.4) * TIME / WAVE - TIME * 3).toFixed(3)}s;">${paint(shape)}</svg>`;
   };
-  const cloud = (top, size, time, at) => `<svg class="cloud" viewBox="0 0 120 50" style="top:${top}%; width:${size}px; animation-duration:${time}s; animation-delay:${-time * at}s;"><path d="M4 44C-2 34 8 26 18 29C18 16 34 9 44 17C50 2 76 2 80 19C92 13 105 21 102 33C112 31 119 38 115 44Z" fill="${soft}"/><path d="M30 36C24 30 34 23 39 29M62 34C54 24 70 15 76 26" fill="none" stroke="${bg}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  const CURLS = 'M12 41C7 30 20 22 29 28C37 35 29 44 22 40C18 36 23 31 27 34M42 37C35 18 55 6 70 15C83 25 73 42 60 37C50 31 56 19 65 23C71 28 65 34 61 30M50 36C45 23 57 14 67 19M77 41C73 28 88 20 98 28C105 37 95 45 88 40C84 36 89 30 94 34M33 44H50M66 45H80M102 43H110';
+  const cloud = (top, size, time, at) => `<svg class="cloud" viewBox="0 0 120 50" style="top:${top}%; width:${size}px; animation-duration:${time}s; animation-delay:${-time * at}s;"><path d="M4 48C-3 38 6 26 17 28C16 14 33 7 44 15C50 -1 77 -1 82 17C94 11 107 20 104 32C114 31 121 40 116 48Z" fill="${soft}"/><path d="${CURLS}" fill="none" stroke="${bg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  // The face. Every shape is from the drawing, in its order there; they're only sorted into parts that can move.
+  const shapes = window.zailaiDragon.match(/<(?:path|circle|ellipse)[^>]*>/g), take = (...n) => n.map(i => shapes[i]).join('');
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  const part = (name, x, y, inner) => `<g transform='translate(${x} ${y})'><g class='${name}'><g transform='translate(${-x} ${-y})'>${inner}</g></g></g>`;   // moves around the point x y
+  const eye = (id, x, y, white, iris) => part('blink', x, y, `<clipPath id='${id}'>${take(white)}</clipPath>${take(white)}<g clip-path='url(#${id})'><g class='look'>${take(...iris)}</g></g>`);
+  // The mouth is drawn open, so the jaw only closes from there. The two halves overlap at the hinge, which hides the cut.
+  const FACE = `<g transform='translate(-5.6 -6.8) scale(.10106) translate(-621 -377)'>
+    <clipPath id='zl-top'><path d='M500 300H1600V1060H1225L1150 1010L1045 985V965H500Z'/></clipPath><clipPath id='zl-jaw'><path d='M500 965H1215L1230 1040L1216 1075H1400V1300H500Z'/></clipPath>
+    ${part('flame', 685, 790, take(1))}${part('tuft', 1127, 614, take(2, 23))}<g clip-path='url(#zl-top)'>${take(0)}</g>${take(41, ...range(3, 16), 24, 25, 40)}
+    ${part('jaw', 1215, 965, `<g clip-path='url(#zl-jaw)'>${take(0)}</g>${take(42, 26, ...range(17, 22))}`)}
+    ${part('nostril', 798, 835, take(39))}${eye('zl-eye1', 996, 752, 33, [34, 35])}${eye('zl-eye2', 1076, 775, 36, [37, 38])}${part('brow', 1030, 700, take(31))}${part('brow', 1100, 705, take(32))}
+    ${part('whisker', 862, 838, take(27, 28, 29, 30))}</g>`;
+  const size = +Math.min(1.5, innerWidth / 418).toFixed(3);
   const outline = window.zailaiDragon.replace(/stroke(-width)?='[^']*'/g, '').replaceAll("fill='", "stroke-linejoin='round' stroke='^' stroke-width='60' fill='");
 
   box.style.cssText = `position:fixed; inset:0; z-index:1000; overflow:hidden; background:${bg}; color:${text}; font-family:Nunito,system-ui,sans-serif; transition:opacity 0.22s ease;`;
   box.innerHTML = `<style>
     ${wave('zl-body', HIGH, 1)} ${wave('zl-head', HIGH, 0.3)}
+    @keyframes zl-jaw{ 0%, 12%{ transform:rotate(0deg); } 42%, 52%{ transform:rotate(7.5deg); } 74%{ transform:rotate(1.5deg); } 84%{ transform:rotate(3deg); } 100%{ transform:rotate(0deg); } }
+    @keyframes zl-blink{ 0%, 44%, 50%, 90%, 100%{ transform:none; } 47%{ transform:scaleY(0.08); } }
+    @keyframes zl-look{ 0%, 26%{ transform:none; } 32%, 58%{ transform:translate(-9px, 1px); } 64%, 88%{ transform:translate(7px, -4px); } 94%, 100%{ transform:none; } }
+    @keyframes zl-brow{ 0%, 100%{ transform:none; } 45%{ transform:translateY(6px) rotate(-4deg); } 80%{ transform:translateY(-10px) rotate(3deg); } }
+    @keyframes zl-nostril{ 0%, 100%{ transform:none; } 40%{ transform:scale(1.3, 1.18); } }
+    @keyframes zl-sway{ from{ transform:rotate(-14deg); } to{ transform:rotate(12deg) scaleY(1.12); } }
+    @keyframes zl-tuft{ from{ transform:rotate(-5deg); } to{ transform:rotate(9deg); } }
+    @keyframes zl-whisker{ from{ transform:rotate(-2deg); } to{ transform:rotate(1.6deg); } }
+    @keyframes zl-kick{ from{ transform:rotate(-13deg); } to{ transform:rotate(11deg); } }
+    #loading svg g{ transform-origin:0 0; }
+    #loading .jaw{ animation:zl-jaw ${TIME * 1.5}s ease-in-out infinite; }
+    #loading .brow{ animation:zl-brow ${TIME * 1.5}s ease-in-out infinite; }
+    #loading .nostril{ animation:zl-nostril ${TIME * 0.75}s ease-in-out infinite; }
+    #loading .blink{ animation:zl-blink 3.1s linear infinite; }
+    #loading .look{ animation:zl-look 5.2s ease-in-out infinite; }
+    #loading .flame{ animation:zl-sway 0.45s ease-in-out infinite alternate; }
+    #loading .tuft{ animation:zl-tuft 0.6s ease-in-out infinite alternate; }
+    #loading .whisker{ animation:zl-whisker ${TIME / 2}s ease-in-out infinite alternate; }
+    #loading .kick{ animation:zl-kick ${TIME / 2}s ease-in-out infinite alternate; }
     @keyframes zl-in{ from{ opacity:0; } }
     @keyframes zl-cloud{ from{ transform:translateX(-160px); } to{ transform:translateX(calc(100vw + 40px)); } }
     #loading .sky{ position:absolute; inset:0; animation:zl-in 0.35s ${FADE}s backwards; }
@@ -41,15 +81,15 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
     #loading .part, #loading .head{ position:absolute; overflow:visible; will-change:transform; }
     #loading .part{ animation:zl-body ${TIME}s linear infinite; }
     #loading .head{ left:0; top:0; width:158px; height:158px; z-index:50; transform-origin:70% 60%; animation:zl-head ${TIME}s ${(TIME / WAVE - TIME * 3).toFixed(3)}s linear infinite; }
-    #loading .words{ position:absolute; left:20px; right:20px; top:calc(44% + 130px); text-align:center; font-size:18px; line-height:1.4; font-weight:800; }
+    #loading .words{ position:absolute; left:20px; right:20px; top:calc(44% + ${Math.round(132 * size)}px); text-align:center; font-size:18px; line-height:1.4; font-weight:800; }
     #loading button{ display:block; margin:18px auto 0; min-height:52px; padding:0 30px; border:none; border-radius:16px; background:${dark ? '#C2432B' : '#A8341F'}; color:#FFFFFF; font:800 17px Nunito,system-ui,sans-serif; cursor:pointer; }
     #loading button[hidden]{ display:none; }
-    @media (prefers-reduced-motion: reduce){ #loading .part, #loading .head, #loading .cloud{ animation-play-state:paused; } }
+    @media (prefers-reduced-motion: reduce){ #loading .dragon *, #loading .cloud{ animation-play-state:paused; } }
   </style>
   <div class="sky">
-    <div aria-hidden="true">${cloud(17, 104, 7, 0.55)}${cloud(28, 62, 10, 0.1)}${cloud(70, 78, 8.5, 0.8)}${cloud(78, 116, 6, 0.3)}
-      <div class="dragon" style="transform:scale(${Math.min(1.5, innerWidth / 418).toFixed(3)});">${Array.from({ length: N }, (_, i) => piece(i)).join('')}
-        <svg class="head" viewBox="-1 -1 82 82">${paint(outline, bg)}${paint(window.zailaiDragon)}</svg></div></div>
+    <div aria-hidden="true">${cloud(15, 128, 7, 0.55)}${cloud(23, 80, 10, 0.1)}${cloud(71, 92, 8.5, 0.8)}${cloud(80, 140, 6, 0.3)}
+      <div class="dragon" style="transform:scale(${size});">${Array.from({ length: N }, (_, i) => piece(i)).join('')}
+        <svg class="head" viewBox="0 0 80 80">${paint(outline, bg)}${paint(FACE)}</svg></div></div>
     <div class="words"><span role="status">Loading…</span><button type="button" hidden>Try again</button></div>
   </div>`;
 
