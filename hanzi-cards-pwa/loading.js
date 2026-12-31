@@ -23,11 +23,9 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
   // Drawn from the hip at 0 0, facing right, then flipped to face the way the dragon flies.
   const TOE = 'M-9 -6.500C-2 -7.5 3 -9 9 -8.500C15 -8 18.5 -4 18 0.500C17.5 5 13 6.5 8 6C2 5.5 -4 7 -9 7Z', CLAW = 'M15.5 -8C26 -11 37 -3 38.5 13C33.5 5.5 27 3.5 17.5 5.500C20 1 19.5 -4 15.5 -8Z';
   const toes = [[43, 43, -30, 0.92], [47, 51, 4, 1], [40, 57, 42, 0.92]].map(([x, y, turn, big]) => `translate(${x} ${y}) rotate(${turn}) scale(${big})`).concat('translate(33 54) rotate(-30) scale(-0.72 0.72)');
-  const CUT = 'M0 0C3 7 11 7.5 15 0.5C11 3.8 4 3.5 0 0Z', cuts = [[-15, 9, 6], [-3, 13, 2], [-17, 21, 14], [-5, 25, 8], [-9, 36, 24], [6, 39, 14], [21, 42, 16]];   // scales, cut like the lines in the head
   const LIMB = 'M-13 -4C-25 9 -27 28 -14 39C-5 47 9 47 20 52C27 55.5 31 61 38 62C48 63 54 57 53 49C52 41 45 37 37 36.500C28 36 17 34 14 27C12 19 16 7 10 -4Z';
   const LEG = `<g fill='^' stroke='^' stroke-width='6.5' stroke-linejoin='round'><path d='${LIMB}'/>${toes.map((t) => `<g transform='${t}'><path d='${TOE}'/><path d='${CLAW}'/></g>`).join('')}</g>`
-    + `<path d='${LIMB}' fill='~' stroke='~' stroke-width='0.8'/>` + toes.map((t) => `<g transform='${t}'><path d='${TOE}' fill='~' stroke='~' stroke-width='0.8'/><path d='${CLAW}' fill='~' stroke='^' stroke-width='1.9' stroke-linejoin='round'/></g>`).join('')
-    + cuts.map(([x, y, turn]) => `<path d='${CUT}' transform='translate(${x} ${y}) rotate(${turn})' fill='^'/>`).join('');
+    + `<path d='${LIMB}' fill='~' stroke='~' stroke-width='0.8'/>` + toes.map((t) => `<g transform='${t}'><path d='${TOE}' fill='~' stroke='~' stroke-width='0.8'/><path d='${CLAW}' fill='~' stroke='^' stroke-width='1.9' stroke-linejoin='round'/></g>`).join('');
   const leg = (i, big, down, late = 0) => `<g transform='translate(0 ${down.toFixed(1)}) rotate(-32) scale(${(-big).toFixed(3)} ${big.toFixed(3)})'><g class='kick' style='animation-delay:${(-i * 0.21 - late).toFixed(2)}s'>${LEG}</g></g>`;
   const at = (i) => `animation-delay:${((i + 1.4) * TIME / WAVE - TIME * 3).toFixed(3)}s;`;
   // The two legs on the far side: behind the body, in a paler color, half a step apart from the near ones.
