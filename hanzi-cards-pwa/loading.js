@@ -18,7 +18,7 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
   }).join('') + '}';
 
   const FIN = "M-9 -23C-6 -34 3 -42 17 -45C10 -38 9 -31 13 -22Z";
-  // A leg, swept back: tuft, thigh with scales, shin and four claws. Drawn from the hip at 0 0.
+  // A leg: tuft, thigh with scales, shin and four claws. Drawn from the hip at 0 0, facing right, then flipped to face the way the dragon flies.
   const line = (d, w = 2.3) => `<path d='${d}' fill='none' stroke='^' stroke-width='${w}' stroke-linecap='round'/>`;
   const solid = (d) => `<path d='${d}' fill='~' stroke='^' stroke-width='2.6' stroke-linejoin='round'/>`;
   const LEG = solid('M-8 34C-19 39 -27 49 -26 62C-20 54 -14 53 -9 55C-9 50 -3 48 5 47Z')
@@ -27,9 +27,9 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
     + solid('M-17 2C-23 19 -17 37 0 44C10 47 20 43 23 34C26 23 21 11 13 2Z') + line('M-12 13C-9 19 -3 19 0 13C3 19 9 19 12 13M-14 23C-11 29 -4 29 -1 23C2 29 9 29 12 23M-7 33C-4 38 2 38 5 33C8 37 13 37 16 33');
   const piece = (i) => {
     const s = i === N - 1 ? 0.5 : i < 3 ? 0.86 + i * 0.05 : 1 - Math.pow((i - 2) / (N - 2), 1.35) * 0.74;
-    const tail = i === N - 1, leg = { 5: 1.08, 13: 0.96 }[i];
+    const tail = i === N - 1, leg = { 8: 1.04, 15: 0.9 }[i];
     const shape = tail ? `<path d='M-14 -12C6 -44 34 -52 66 -40C50 -38 44 -30 42 -22C54 -26 68 -22 78 -12C62 -14 52 -8 46 0C56 2 64 10 66 22C54 12 42 12 32 16C16 22 0 18 -14 12Z' fill='~' stroke='^' stroke-width='5' stroke-linejoin='round'/>`
-      : `${leg ? `<g transform='translate(0 9) rotate(12) scale(${(leg * 0.88 / s).toFixed(3)})'><g class='kick' style='animation-delay:${(-i * 0.21).toFixed(2)}s'>${LEG}</g></g>` : ''}${i > 3 ? `<path d='${FIN}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}`
+      : `${leg ? `<g transform='translate(0 9) rotate(-24) scale(${(-leg * 0.88 / s).toFixed(3)} ${(leg * 0.88 / s).toFixed(3)})'><g class='kick' style='animation-delay:${(-i * 0.21).toFixed(2)}s'>${LEG}</g></g>` : ''}${i > 3 ? `<path d='${FIN}' fill='~' stroke='^' stroke-width='3' stroke-linejoin='round'/>` : ''}`
         + `<path d='M-24 -25H2C17 -20 17 20 2 25H-24Z' fill='~' stroke='^' stroke-width='3.4'/><path d='M-20 14H5' stroke='^' stroke-width='2.6'/>`;
     return `<svg class="part" viewBox="-60 -60 140 120" style="left:${(94 + i * STEP + (i === N - 1 ? -4 : 0) - 60 * s).toFixed(1)}px; top:${(92 - 60 * s).toFixed(1)}px; width:${(140 * s).toFixed(1)}px; height:${(120 * s).toFixed(1)}px; transform-origin:42.86% 50%; z-index:${N - i}; animation-delay:${((i + 1.4) * TIME / WAVE - TIME * 3).toFixed(3)}s;">${paint(shape)}</svg>`;
   };
@@ -62,7 +62,7 @@ window.zailaiDragon = "<g transform='translate(-5.6 -6.8) scale(.10106) translat
     @keyframes zl-sway{ from{ transform:rotate(-14deg); } to{ transform:rotate(12deg) scaleY(1.12); } }
     @keyframes zl-tuft{ from{ transform:rotate(-5deg); } to{ transform:rotate(9deg); } }
     @keyframes zl-whisker{ from{ transform:rotate(-2deg); } to{ transform:rotate(1.6deg); } }
-    @keyframes zl-kick{ from{ transform:rotate(-13deg); } to{ transform:rotate(11deg); } }
+    @keyframes zl-kick{ from{ transform:rotate(-10deg); } to{ transform:rotate(9deg); } }
     #loading svg g{ transform-origin:0 0; }
     #loading .jaw{ animation:zl-jaw ${TIME * 1.5}s ease-in-out infinite; }
     #loading .brow{ animation:zl-brow ${TIME * 1.5}s ease-in-out infinite; }
