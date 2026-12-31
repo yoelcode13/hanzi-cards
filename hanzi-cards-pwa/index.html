@@ -180,14 +180,20 @@
       </div>
     </sc-if>
     <sc-if value="{{ noReviewCard }}" hint-placeholder-val="{{ false }}">
-      <div style="margin:auto; padding:24px 0; text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
-        <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">休</span>
-        <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">{{ emptyTitle }}</h2>
-        <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ emptyText }}</p>
-        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:18px;">
-          <sc-if value="{{ canKeepReviewing }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onKeepReviewing }}" style=" font-size:13px; min-height:44px; padding:0 18px; border-radius:22px; cursor:pointer; background:none; border:1px solid {{ theme.rule }}; color:{{ theme.ink }};">Keep reviewing</button></sc-if>
+      <div class="study-card" style="display:flex; flex-direction:column; border-radius:20px; background:{{ theme.card }}; padding:26px 22px; box-sizing:border-box; text-align:center;">
+        <div style="margin:auto; max-width:320px;">
+          <div aria-hidden="true" style="position:relative; width:138px; height:138px; margin:0 auto 34px;">
+            <span style="position:absolute; inset:0; border-radius:28px; background:#F2C464; transform:translate(17px, 7px) rotate(11deg);"></span>
+            <span style="position:absolute; inset:0; border-radius:28px; background:{{ emptyPic }}; transform:rotate(-5deg);"></span>
+            <sc-if value="{{ emptyCheck }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; right:-24px; bottom:-14px; width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:4px solid {{ theme.card }}; box-sizing:content-box; background:#3B8A67;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+          </div>
+          <h2 style="margin:0; font-size:25px; line-height:1.25; font-weight:800; color:{{ theme.ink }};">{{ emptyTitle }}</h2>
+          <p style="margin:10px 0 0; font-size:16px; line-height:1.5; font-weight:600; text-wrap:balance; color:{{ theme.inkSoft }};">{{ emptyText }}</p>
+          <sc-if value="{{ emptyNext }}" hint-placeholder-val="{{ false }}"><p style="display:inline-block; margin:20px 0 0; padding:9px 15px; border-radius:12px; background:{{ theme.chip }}; font-size:15px; line-height:1.35; font-weight:700; color:{{ theme.ink }};">{{ emptyNext }}</p></sc-if>
         </div>
       </div>
+      <sc-if value="{{ emptyMain }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onEmptyMain }}" style="width:100%; min-height:56px; border:none; border-radius:16px; font-size:18px; font-weight:800; cursor:pointer; margin-top:12px; background:{{ theme.say }}; color:#FFFFFF;">{{ emptyMain }}</button></sc-if>
+      <sc-if value="{{ emptyExtra }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ onEmptyExtra }}" style="width:100%; min-height:56px; border:none; border-radius:16px; font-size:18px; font-weight:800; cursor:pointer; margin-top:10px; background:{{ theme.card }}; color:{{ theme.ink }}; font-size:16px;">{{ emptyExtra }}</button></sc-if>
     </sc-if>
 
   </section>
@@ -236,10 +242,15 @@
       <p class="keys" style="margin:12px 0 0; font-size:13px; font-weight:600; color:{{ theme.inkSoft }}; text-align:center;">Space to flip, ← → to move</p>
     </sc-if>
       <sc-if value="{{ noLearnCard }}" hint-placeholder-val="{{ false }}">
-        <div style="margin:auto; padding:24px 0; text-align:center; color:{{ theme.inkSoft }}; max-width:340px;">
-          <span style="font-family:'Noto Serif SC','PingFang SC','Microsoft YaHei',serif; font-size:56px; color:{{ theme.jade }}; display:block; margin-bottom:14px;">{{ learnEmptyGlyph }}</span>
-          <h2 style=" font-weight:800; margin:0 0 8px; color:{{ theme.ink }};">{{ learnEmptyTitle }}</h2>
-          <p style="font-size:14.5px; line-height:1.6; margin:0;">{{ learnEmptyText }}</p>
+        <div class="study-card" style="display:flex; flex-direction:column; border-radius:20px; background:{{ theme.card }}; padding:26px 22px; box-sizing:border-box; text-align:center;">
+          <div style="margin:auto; max-width:320px;">
+          <div aria-hidden="true" style="position:relative; width:138px; height:138px; margin:0 auto 34px;">
+            <span style="position:absolute; inset:0; border-radius:28px; background:#F2C464; transform:translate(17px, 7px) rotate(11deg);"></span>
+            <span style="position:absolute; inset:0; border-radius:28px; background:{{ emptyPic }}; transform:rotate(-5deg);"></span>
+          </div>
+          <h2 style="margin:0; font-size:25px; line-height:1.25; font-weight:800; color:{{ theme.ink }};">{{ learnEmptyTitle }}</h2>
+          <p style="margin:10px 0 0; font-size:16px; line-height:1.5; font-weight:600; text-wrap:balance; color:{{ theme.inkSoft }};">{{ learnEmptyText }}</p>
+          </div>
         </div>
       </sc-if>
   </section>
@@ -1350,18 +1361,44 @@ class Component extends DCLogic {
     };
   }
 
-  // What Learn says when there is nothing left to show.
-  doneForNow(plan, deck, left){
-    const d = this.data, name = deck === 'All' ? 'your decks' : deck;
-    const words = n => n === 1 ? '1 word' : `${n} words`;
-    const home = deck === 'All' || plan.deck === 'All' || deck === plan.deck;
-    const text = left.reviewsHeld > 0 ? `That's enough for one day. ${words(left.reviewsHeld)} still to review, and they'll be spread over the next days.`
-      : !home ? `No reviews are due in ${name} right now.`
-      : plan.paused && left.held.length ? 'You had a lot to review today, so new words wait until tomorrow. You can still add some now.'
-      : plan.left ? `You've started every word in ${name}. Tap the deck name above and open another deck for your last ${plan.left === 1 ? 'new word' : `${plan.left} new words`} today.`
-      : !left.held.length ? `You've started every word in ${name}. Tap the deck name above to pick your next deck.`
-      : "You've had your new words for today. More come tomorrow, or you can add some now.";
-    return { title: home ? (plan.left ? `Done with ${name}` : 'Done for today') : 'Nothing to review here', text, canKeepReviewing: left.reviewsHeld > 0 };
+  // What Study says when there is nothing left to show, and the one or two things to do next.
+  // Learn 10 more isn't offered here, because it's already at the top of the page.
+  doneForNow(plan, deck, left, reviewsNow){
+    const d = this.data, cards = this.state.cards, all = deck === 'All', name = all ? 'your decks' : deck;
+    const count = (n, one) => n === 1 ? `1 ${one}` : `${n} ${one}s`;
+    const home = all || plan.deck === 'All' || deck === plan.deck, held = left.reviewsHeld, others = held ? 0 : reviewsNow;
+    const inView = cards.filter(c => all || (c.deck || 'General') === deck);
+    const pick = { label: 'Pick another deck', go: () => { window.scrollTo(0, 0); this.setState({deckMenuOpen:true}); } };
+    const find = { label: 'Find a new deck', go: () => this.setView('decks') };
+    const review = others && { label: others === 1 ? 'Do 1 review' : `Do ${others} reviews`, go: this.onReviewsFirst };
+    const practice = inView.some(c => c.gotIt || c.learned) && { label: 'Practice these words', go: () => this.setView('learn') };
+    const waiting = others ? ` ${count(others, 'review')} ${others === 1 ? 'is' : 'are'} waiting in your other decks.` : '';
+    let title = others ? `Done with ${name}` : 'Done for today', text, main = review;
+    if(held){ title = "That's enough for today"; text = `${count(held, 'word')} still to review. They'll be spread over the next days.`; main = { label: 'Keep reviewing', go: this.onKeepReviewing }; }
+    else if(!home){
+      title = 'Nothing to review here'; text = `No reviews are due in ${name} right now.${waiting}`;
+      if(plan.left) main = { label: 'Go to new cards', go: this.onNewCards };
+    }
+    else if(plan.left){ title = `Done with ${name}`; text = `You have ${count(plan.left, 'new word')} left today, from another deck.`; main = pick; }
+    else if(!left.held.length){
+      text = `You've started every word in ${name}.${waiting}`;
+      main = review || (d.hasNewWords(cards, 'All') ? pick : find);
+    }
+    else text = (plan.paused ? 'You had a lot to review today, so new words wait until tomorrow.' : "You've had your new words for today. More come tomorrow.") + waiting;
+    return { title, text, main, extra: main !== review && review || practice, check: home && !held, next: held ? '' : this.nextReviewText(inView) };
+  }
+  // "Next review: tomorrow, 6 words", for the deck on screen.
+  nextReviewText(cards){
+    const d = this.data, today = d.dayStart(this.now()), days = new Map();
+    for(const c of cards){
+      if(d.isNew(c) || !(c.interval > 0)) continue;
+      const day = Math.max(0, Math.round((d.dayStart(c.due) - today) / d.DAY));
+      if(!days.has(day)) days.set(day, new Set());
+      days.get(day).add(d.wordKey(c));
+    }
+    if(!days.size) return '';
+    const day = Math.min(...days.keys()), n = days.get(day).size;
+    return `Next review: ${day === 0 ? 'later today' : day === 1 ? 'tomorrow' : `in ${day} days`}, ${n === 1 ? '1 word' : `${n} words`}`;
   }
 
   renderVals(){
@@ -1369,7 +1406,7 @@ class Component extends DCLogic {
     const theme = this.getTheme();
     document.documentElement.style.background = theme.bg;   // also colours the area beyond the page edges
     if(!d || !this.state.loaded){
-      return { loaded:false, theme, emptyTitle:'', emptyText:'', showWelcome:false, showSideLogo:false, onWelcomeRestore:()=>{}, onAddFirstCard:()=>{}, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
+      return { loaded:false, theme, emptyTitle:'', emptyText:'', emptyNext:'', emptyCheck:false, emptyPic:'none', emptyMain:'', onEmptyMain:()=>{}, emptyExtra:'', onEmptyExtra:()=>{}, showWelcome:false, showSideLogo:false, onWelcomeRestore:()=>{}, onAddFirstCard:()=>{}, isReview:true, isLearn:false, isBrowse:false, isAdd:false, isStats:false, isDecks:false, topicDecks:[], listDecks:[], onOpenStarters:()=>{}, hasReviewCard:false, noReviewCard:true, noLearnCard:true,
         statsSearchTerm:'', onStatsSearchChange:()=>{}, hasStatsCard:false, statsDetail:null, progMain:false, progWords:false, progSettings:false, prog:{}, wordTabs:[], wordRows:[], wordsEmpty:'', wordsMore:'', onMoreWords:()=>{}, onOpenWords:()=>{}, onOpenSettings:()=>{}, onPracticeTricky:()=>{}, limitItems:[], canGoBack:false, onGoBack:()=>{},
         navItems:[], subnavItems:[], showSubnav:false, showDeckSwitch:false, pageTitle:'', deckMenuOpen:false, deckMenu:[], onToggleDeckMenu:()=>{}, deckSwitchLabel:'', learningPic:'', dashes:[], dashLabel:'', reviewsText:'', onReviewsFirst:()=>{}, noReviews:true, reviewsPressed:'false', reviewsColor:'', reviewsOpacity:1, showNewCards:false, onNewCards:()=>{}, newPressed:'false', newColor:'', notFlipped:true, newPerDay:'10', onNewPerDayChange:()=>{}, canLearnMore:false, learnMoreLabel:'', showToday:false, todayOpen:false, todayTurn:0, todayCount:'', todayWords:[], todayNote:'', studyDeckName:'', fadedStars:'', onLearningDeck:false, onToggleToday:()=>{}, canKeepReviewing:false, onLearnMore:()=>{}, onKeepReviewing:()=>{}, deckOptions:[], deckLabel:'', currentDeck:'All', restoreAsk:false, restoreAskText:'', backupMsg:'', canUndoRestore:false, lastBackupText:'', deckConfirmOpen:false, deckUndoText:'',
         darkMode:false, toggleTitle:'', dayNight: this.dayNight(),
@@ -1378,7 +1415,7 @@ class Component extends DCLogic {
         newCard:null, detailsOpen:false, onToggleDetails:()=>{}, detailsLabel:'', addHint:'', addNewDeck:false, addDeckValue:'', addDeckName:'', addDeckPic:'', onAddDeckPick:()=>{}, addDeckOptions:[],
         hasLearnCard:false, practiceTitle:'', learnFlipTransition:'none', learnCard:null, learnFlipped:false,
         onFlipLearnCard:()=>{}, learnPrevDisabled:true, learnNextDisabled:true, onLearnPrev:()=>{}, onLearnNext:()=>{},
-        learnPositionText:'', learnEmptyGlyph:'卡', learnEmptyTitle:'', learnEmptyText:'', searchTerm:'', onSearchChange:()=>{},
+        learnPositionText:'', learnEmptyTitle:'', learnEmptyText:'', searchTerm:'', onSearchChange:()=>{},
         browseItems:[], browseEmpty:false, addForm:{hanzi:'',pinyin:'',meaning:'',literal:'',deck:''},
         onHanziInput:()=>{}, onMeaningInput:()=>{}, onLiteralInput:()=>{}, onDeckInput:()=>{}, onPinyinInput:()=>{}, suggestVisible:false,
         suggestEmpty:false, suggestItems:[], englishItems:[], hasEnglishItems:false, englishStatus:'', literalHintText:'', onLiteralHintClick:()=>{}, formMsg:'', formMsgColor:'', onSubmitAdd:()=>{},
@@ -1451,7 +1488,6 @@ class Component extends DCLogic {
     // Review
     const card = this.currentCard();
     const picked = d.pickForDeck(this.state.cards, plan, studyDeck, t);
-    const done = card ? {} : this.doneForNow(plan, studyDeck, picked);
     const isReviewCard = c => !d.isNew(c) && !plan.startedToday.has(d.wordKey(c));
     const todayList = d.wordsOfToday(this.state.cards, plan);
     // Shown ten at a time.
@@ -1460,6 +1496,7 @@ class Component extends DCLogic {
     const dashes = Array.from({length: Math.max(0, Math.min(10, newTotal - row))}, (_, i) => ({ bg: row + i < newDone ? theme.green : theme.track, wait: row + i === newDone - 1 ? '0.4s' : '0s' }));
     const reviewsNow = d.pickCards(this.state.cards, plan, t).cards.filter(isReviewCard).length;   // every deck, like the button
     const reviewsFirst = reviewsNow > 0 && this.reviewsFirst(plan);
+    const done = card || !hasCards ? {} : this.doneForNow(plan, studyDeck, picked, reviewsNow);
     const showNewCards = newDone < newTotal;   // once they're all done it becomes Learn 10 more
     const studyName = studyDeck === 'All' ? 'All decks' : studyDeck;
     // Offered while the deck on screen still has words that aren't on today's list.
@@ -1647,15 +1684,15 @@ class Component extends DCLogic {
         todayList.length && !noLimit && todayList.length < newTotal ? `This deck has no more new words. Open another one for the last ${newTotal - todayList.length}.` : '',
         plan.save.more ? 'Extra words today mean more reviews over the next few days.' : ''
       ].filter(Boolean).join(' '),
-      canKeepReviewing: done.canKeepReviewing, onLearnMore: () => this.learnMore(), onKeepReviewing: this.onKeepReviewing,
+      onLearnMore: () => this.learnMore(),
       restoreAsk: !!this.state.restorePending,
       restoreAskText: this.state.restorePending ? `This backup${this.state.restorePending.savedAt ? ` from ${this.formatDay(this.state.restorePending.savedAt)}` : ''} has ${countCards(this.state.restorePending.count)} (${this.state.restorePending.learned} learned). It will replace the ${countCards(this.state.cards.length)} (${this.state.cards.filter(c => c.learned).length} learned) in this browser.` : '',
       backupMsg: this.state.backupMsg, canUndoRestore: this.state.canUndoRestore,
       showWelcome: this.state.cards.length === 0, showSideLogo: hasCards || view !== 'review', onAddFirstCard: () => this.setView('add'),
       onWelcomeRestore: () => { this.setView('stats'); this.openProgress('settings'); },
-      emptyTitle: this.state.cards.length ? done.title : '',
-      emptyText: this.state.cards.length ? done.text
-        : '',
+      emptyTitle: done.title || '', emptyText: done.text || '', emptyNext: done.next || '', emptyCheck: !!done.check, emptyPic: this.deckPic(studyDeck, 'study'),
+      emptyMain: done.main ? done.main.label : '', onEmptyMain: done.main ? done.main.go : () => {},
+      emptyExtra: done.extra ? done.extra.label : '', onEmptyExtra: done.extra ? done.extra.go : () => {},
       lastBackupText: this.state.lastBackup ? `Last backup: ${this.formatDay(this.state.lastBackup)}` : 'No backup saved yet',
       onSaveBackup: this.onSaveBackup, onPickBackup: this.onPickBackup, onConfirmRestore: this.onConfirmRestore,
       onCancelRestore: this.onCancelRestore, onUndoRestore: this.onUndoRestore,
@@ -1684,7 +1721,7 @@ class Component extends DCLogic {
       learnPrevDisabled: this.state.learnIndex === 0, learnNextDisabled: this.state.learnIndex >= this.state.learnList.length - 1,
       onLearnPrev: () => this.moveLearn(-1), onLearnNext: () => this.moveLearn(1),
       learnPositionText: this.state.learnList.length ? `${this.state.learnIndex+1} of ${this.state.learnList.length}` : '',
-      learnEmptyGlyph: '卡', learnEmptyTitle: 'Nothing to practice yet',
+      learnEmptyTitle: 'Nothing to practice yet',
       learnEmptyText: `${hasCards && studyDeck !== 'All' ? `Words from ${studyDeck}` : 'Words'} show up here once you've got them right in Study. Practicing is extra and doesn't change when they come back.`,
 
       searchTerm: this.state.searchTerm, onSearchChange: this.onSearchChange,
