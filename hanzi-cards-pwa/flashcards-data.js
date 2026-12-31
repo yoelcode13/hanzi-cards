@@ -1028,7 +1028,7 @@ const COLORS = words([
   ["棕色", "zōng sè", "brown"],
 ]);
 
-// Everyday animals first, then the twelve zodiac animals in order. 兔子, 老虎 and 猴子 are the everyday names; the short zodiac names are left out.
+// Pets and the panda first, then the twelve zodiac animals in order, then more wild animals. 兔子, 老虎 and 猴子 are the everyday names; the short zodiac names are left out.
 const ANIMALS = words([
   ["猫", "māo", "cat"],
   ["鸟", "niǎo", "bird"],
@@ -1047,6 +1047,14 @@ const ANIMALS = words([
   ["鸡", "jī", "rooster / chicken"],
   ["狗", "gǒu", "dog"],
   ["猪", "zhū", "pig"],
+  ["熊", "xióng", "bear"],
+  ["大象", "dà xiàng", "elephant", "big + elephant"],
+  ["狮子", "shī zi", "lion"],
+  ["狼", "láng", "wolf"],
+  ["狐狸", "hú li", "fox"],
+  ["鸭子", "yā zi", "duck"],
+  ["青蛙", "qīng wā", "frog"],
+  ["蝴蝶", "hú dié", "butterfly"],
 ]);
 
 const FOOD = words([
@@ -1518,7 +1526,7 @@ export const STARTER_DECKS = [
   { deck:'Top 50 action verbs', glyph:'动', about:'Things you do: go, eat, buy, write, run', topic:true, words:VERBS },
   { deck:'Modal verbs', glyph:'能', about:'Can, should, must, want to, and how to say no', topic:true, words:MODALS },
   { deck:'Colors', glyph:'色', about:'The eleven basic colors', topic:true, words:COLORS },
-  { deck:'Animals', glyph:'龙', about:'Pets, farm animals, a panda and the whole zodiac', topic:true, words:ANIMALS },
+  { deck:'Animals', glyph:'龙', about:'Pets, farm and wild animals, and the whole zodiac', topic:true, words:ANIMALS },
   { deck:'HSK 1', glyph:'一', about:'Words from the first level of the HSK exam', words:uniqueWords(IMPORT_BATCH_HSK1) },
   { deck:'HSK 2', glyph:'二', about:'Words from the second level', words:uniqueWords(IMPORT_BATCH_HSK2) },
   { deck:'HSK 3', glyph:'三', about:'The most useful words from the third level', words:HSK3 },

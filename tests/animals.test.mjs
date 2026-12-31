@@ -6,10 +6,10 @@ import * as D from '../hanzi-cards-pwa/flashcards-data.js';
 const make = (h, p, m, deck, o = {}) => ({ ...D.newCard(h, p, m, deck), ...o });
 const log = (...ts) => ts.map(t => ({ ts: t, rating: 'good' }));
 
-test('there is one animal deck of 17 different words, without the short zodiac names', () => {
+test('there is one animal deck of 25 different words, without the short zodiac names', () => {
   const st = D.STARTER_DECKS.filter(s => /animal/i.test(s.deck));
   assert.deepEqual(st.map(s => s.deck), ['Animals']);
-  assert.equal(new Set(st[0].words.map(w => w.hanzi)).size, 17);
+  assert.equal(new Set(st[0].words.map(w => w.hanzi)).size, 25);
   assert.ok(!st[0].words.some(w => ['兔', '虎', '猴'].includes(w.hanzi)));
 });
 test('zodiac cards move over, shared words join and no answer is lost', () => {
@@ -33,7 +33,7 @@ test('edited cards are kept, whichever deck they were in', () => {
 test('people without the zodiac deck keep what they have and can add the rest', () => {
   const st = D.STARTER_DECKS.find(s => s.deck === 'Animals'), old = [make('猫', 'māo', 'cat', 'Animals')];
   assert.equal(D.mergeAnimals(old), null);
-  assert.equal(D.missingFromStarter(st, old).length, 16);
+  assert.equal(D.missingFromStarter(st, old).length, 24);
 });
 test('short zodiac names give way to the everyday words without losing progress', () => {
   const p = { interval: 8, reps: 3, gotIt: true }, Z = 'Zodiac animals';
